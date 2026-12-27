@@ -12,7 +12,7 @@ export default function UserProvisioningForm({schoolId=null,actorRole,superAdmin
  const [name,setName]=useState(''),[email,setEmail]=useState(''),[phone,setPhone]=useState(''),[role,setRole]=useState(superAdmin?'school_admin':actorRole==='principal'?'teacher':'teacher')
  const [loading,setLoading]=useState(false),[error,setError]=useState('')
  const roleOptions=superAdmin?allRoles:actorRole==='principal'?principalRoles:actorRole==='school_admin'?schoolAdminRoles:[]
- useEffect(()=>{if(!superAdmin||!supabase)return;supabase.from('schools').select('id,official_name,display_name,school_status').order('official_name').then(({data,error:e})=>{if(e)setError(e.message);else{setSchools((data??[]) as School[]);if(!selectedSchool&&data?.length)setSelectedSchool(data[0].id)}})},[superAdmin])
+ useEffect(()=>{if(!superAdmin||!supabase)return;supabase.from('schools').select('id,official_name,display_name,school_status').order('official_name').then(({data,error:e})=>{if(e)setError(e.message);else{setSchools((data??[]) as School[]);if(data?.length)setSelectedSchool(current=>current||data[0].id)}})},[superAdmin])
  async function submit(e:FormEvent){e.preventDefault();if(!supabase)return;setLoading(true);setError('');const targetSchool=role==='super_admin'?null:superAdmin?selectedSchool:schoolId
  const {data,error:invokeError}=await supabase.functions.invoke('provision-user',{body:{email:email.trim(),full_name:name.trim(),phone:phone.trim(),role,school_id:targetSchool}})
  setLoading(false)
