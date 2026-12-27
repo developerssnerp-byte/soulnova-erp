@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import SchoolRegistrationWizard from './schools/SchoolRegistrationWizard'
 import {
   Bell, BookOpen, Bus, CalendarDays, ChevronDown, ChevronLeft,
   ChevronRight, CircleHelp, CreditCard, GraduationCap, LayoutDashboard,
@@ -40,6 +41,7 @@ export default function App() {
   const [active, setActive] = useState('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [showSchoolWizard, setShowSchoolWizard] = useState(false)
   const filteredSchools = schools.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
   return (
     <div className="app-shell">
@@ -64,13 +66,14 @@ export default function App() {
         <div className="profile-mini"><div className="avatar avatar-blue">SN</div><div className="profile-copy"><strong>SoulNova Owner</strong><span>Super Administrator</span></div><MoreHorizontal size={19}/></div>
       </aside>
 
+      {showSchoolWizard && <SchoolRegistrationWizard onClose={() => setShowSchoolWizard(false)} />}
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{active}</strong></div></div>
           <div className="topbar-actions"><label className="global-search"><Search size={16}/><input placeholder="Search anything..." aria-label="Search"/><kbd>⌘ K</kbd></label><button className="icon-button notification-button" aria-label="Notifications"><Bell size={19}/><i/></button><div className="top-avatar">SN</div></div>
         </header>
         <div className="page-content">
-          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM OVERVIEW</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening across your school ecosystem today.</p></div><div className="welcome-actions"><button className="secondary-button"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><button className="primary-button"><Plus size={17}/> Add new school</button></div></div>
+          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM OVERVIEW</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening across your school ecosystem today.</p></div><div className="welcome-actions"><button className="secondary-button"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><button className="primary-button" onClick={() => setShowSchoolWizard(true)}><Plus size={17}/> Add new school</button></div></div>
           <section className="metric-grid" aria-label="Platform metrics">
             {metrics.map(m => { const Icon = m.icon; return <article className="metric-card" key={m.label}><div className="metric-top"><span>{m.label}</span><div className="metric-icon"><Icon size={18}/></div></div><div className="metric-value">{m.value}</div><div className="metric-foot"><span className={m.positive ? 'trend-up' : 'trend-down'}>{m.positive ? <ArrowUpRight size={14}/> : <ArrowDownRight size={14}/>} {m.change}</span><span>{m.note}</span></div></article> })}
           </section>
