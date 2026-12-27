@@ -1,0 +1,28 @@
+import {useEffect,useState} from 'react'
+import {CalendarDays,RefreshCw,BookOpen} from 'lucide-react'
+import {supabase} from '../lib/supabase'
+type Assignment={id:string;class_id:string;subject_id:string;subjects?:{name:string}|null;classes?:{name:string}|null}
+type Slot={id:string;class_subject_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;section_id:string|null}
+const days=['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+export default function TeacherWorkspace({fullName,schoolId}:{fullName:string;schoolId:string}){
+ const [assignments,setAssignments]=useState<Assignment[]>([]),[slots,setSlots]=useState<Slot[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
+ async function load(){
+  if(!supabase)return
+  setLoading(true);setError('')
+  const {data:auth}=await supabase.auth.getUser()
+  if(!auth.user){setError('Your session has expired. Sign in again.');setLoading(false);return}
+  const {data:a,error:e}=await supabase.from('class_subjects').select('id,class_id,subject_id,subjects(name),classes(name)').eq('school_id',schoolId).eq('teacher_id',auth.user.id)
+  if(e){setError(e.message);setLoading(false);return}
+  const list=(a??[]) as unknown as Assignment[];setAssignments(list)
+  const ids=list.map(x=>x.id)
+  if(ids.length){const {data:t,error:te}=await supabase.from('timetable_entries').select('id,class_subject_id,day_of_week,starts_at,ends_at,room,section_id').eq('school_id',schoolId).in('class_subject_id',ids).order('day_of_week').order('starts_at');if(te)setError(te.message);else setSlots((t??[]) as Slot[])}else setSlots([])
+  setLoading(false)
+ }
+ useEffect(()=>{void load()},[schoolId])
+ const assignment=(id:string)=>assignments.find(a=>a.id===id)
+ return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • TEACHER WORKSPACE</div><h1>My teaching dashboard</h1><p>Welcome, {fullName}. Your assigned subjects and timetable.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+ {error&&<div className="wizard-error" role="alert">{error}</div>}
+ <section className="admissions-metrics"><article className="metric-card"><span>Assigned classes</span><strong>{new Set(assignments.map(a=>a.class_id)).size}</strong></article><article className="metric-card"><span>Assigned subjects</span><strong>{assignments.length}</strong></article><article className="metric-card"><span>Scheduled periods</span><strong>{slots.length}</strong></article><article className="metric-card"><span>School scope</span><strong>Assigned</strong></article></section>
+ <section className="panel admissions-panel"><div className="panel-heading"><div><h2><BookOpen size={17}/> My teaching assignments</h2><p>Only assignments linked to your authenticated teacher profile are listed.</p></div></div><div className="table-scroll"><table><thead><tr><th>CLASS</th><th>SUBJECT</th><th>WEEKLY PERIODS</th></tr></thead><tbody>{assignments.map(a=><tr key={a.id}><td>{a.classes?.name??'Class'}</td><td>{a.subjects?.name??'Subject'}</td><td>{slots.filter(s=>s.class_subject_id===a.id).length}</td></tr>)}</tbody></table>{loading?<div className="empty-state">Loading assignments…</div>:assignments.length===0?<div className="empty-state">No teaching assignments are linked to your account yet.</div>:null}</div></section>
+ <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2><CalendarDays size={17}/> My timetable</h2><p>Schedule entries for your assigned class subjects.</p></div></div><div className="table-scroll"><table><thead><tr><th>DAY</th><th>TIME</th><th>CLASS</th><th>SUBJECT</th><th>ROOM</th></tr></thead><tbody>{slots.map(s=><tr key={s.id}><td>{days[s.day_of_week]}</td><td>{s.starts_at.slice(0,5)}–{s.ends_at.slice(0,5)}</td><td>{assignment(s.class_subject_id)?.classes?.name??'Class'}</td><td>{assignment(s.class_subject_id)?.subjects?.name??'Subject'}</td><td>{s.room??'—'}</td></tr>)}</tbody></table>{!loading&&slots.length===0?<div className="empty-state">No timetable periods are scheduled for your assignments.</div>:null}</div></section><footer className="footer"><span>© 2026 SoulNova Technologies</span><span>Teacher workspace</span></footer></main>
+}
