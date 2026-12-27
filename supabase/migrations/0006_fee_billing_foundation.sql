@@ -71,3 +71,64 @@ for insert to authenticated with check (
 );
 grant select, insert, update, delete on public.fee_invoices to authenticated;
 grant select, insert on public.fee_payments to authenticated;
+
+
+-- Prevent overpayments at the database boundary and keep invoice status in sync.
+create or replace function public.validate_fee_payment_amount()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  invoice_total numeric(12,2);
+  already_paid numeric(12,2);
+begin
+  select amount into invoice_total
+  from public.fee_invoices
+  where id = new.invoice_id and school_id = new.school_id
+  for update;
+  if invoice_total is null then
+    raise exception 'Fee invoice was not found for this school';
+  end if;
+  select coalesce(sum(amount), 0) into already_paid
+  from public.fee_payments
+  where invoice_id = new.invoice_id and school_id = new.school_id;
+  if already_paid + new.amount > invoice_total then
+    raise exception 'Payment exceeds the remaining invoice balance';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.sync_fee_invoice_payment_status()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  invoice_total numeric(12,2);
+  paid_total numeric(12,2);
+begin
+  select amount into invoice_total from public.fee_invoices
+  where id = new.invoice_id and school_id = new.school_id;
+  select coalesce(sum(amount), 0) into paid_total
+  from public.fee_payments
+  where invoice_id = new.invoice_id and school_id = new.school_id;
+  update public.fee_invoices
+  set status = case when paid_total >= invoice_total then 'paid'
+                    when paid_total > 0 then 'partially_paid'
+                    else 'issued' end,
+      updated_at = now()
+  where id = new.invoice_id and school_id = new.school_id
+    and status <> 'cancelled';
+  return new;
+end;
+$$;
+
+create trigger fee_payment_validate_before_insert
+before insert on public.fee_payments
+for each row execute function public.validate_fee_payment_amount();
+
+create trigger fee_payment_sync_invoice_after_insert
+after insert on public.fee_payments
+for each row execute function public.sync_fee_invoice_payment_status();
