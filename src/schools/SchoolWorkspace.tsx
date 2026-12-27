@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen,CalendarCheck,GraduationCap,LogOut,Users,WalletCards,UserRound } from 'lucide-react'
+import { BookOpen,CalendarCheck,GraduationCap,LogOut,Users,WalletCards,UserRound,Truck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import AdmissionsWorkspace from '../admissions/AdmissionsWorkspace'
 import AcademicWorkspace from '../academics/AcademicWorkspace'
@@ -10,18 +10,20 @@ import TimetableWorkspace from '../academics/TimetableWorkspace'
 import FinanceWorkspace from '../finance/FinanceWorkspace'
 import StaffWorkspace from '../hr/StaffWorkspace'
 import LibraryWorkspace from '../library/LibraryWorkspace'
-type Role='school_admin'|'principal'|'accountant'|'hr_manager'|'librarian'
-type Page='admissions'|'academics'|'sections'|'students'|'attendance'|'finance'|'staff'|'timetable'|'library'
+import TransportWorkspace from '../transport/TransportWorkspace'
+type Role='school_admin'|'principal'|'accountant'|'hr_manager'|'librarian'|'transport_manager'
+type Page='admissions'|'academics'|'sections'|'students'|'attendance'|'finance'|'staff'|'timetable'|'library'|'transport'
 type Props={schoolId:string;role:Role;fullName:string}
 export default function SchoolWorkspace({schoolId,role,fullName}:Props){
- const [page,setPage]=useState<Page>(role==='accountant'?'finance':role==='hr_manager'?'staff':role==='librarian'?'library':'admissions')
+ const [page,setPage]=useState<Page>(role==='accountant'?'finance':role==='hr_manager'?'staff':role==='librarian'?'library':role==='transport_manager'?'transport':'admissions')
  const financeOnly=role==='accountant'
  const hrOnly=role==='hr_manager'
  const librarianOnly=role==='librarian'
+ const transportOnly=role==='transport_manager'
  return <><nav className="school-workspace-nav"><div className="school-nav-brand"><span className="school-nav-mark">SN</span><strong>SoulNova</strong><small>{role.replace('_',' ')}</small></div><div className="school-nav-links">
- {!financeOnly&&!hrOnly&&!librarianOnly&&<><button className={page==='admissions'?'selected':''} onClick={()=>setPage('admissions')}><BookOpen size={16}/> Admissions</button><button className={page==='academics'?'selected':''} onClick={()=>setPage('academics')}><GraduationCap size={16}/> Academics</button><button className={page==='sections'?'selected':''} onClick={()=>setPage('sections')}><GraduationCap size={16}/> Sections</button><button className={page==='students'?'selected':''} onClick={()=>setPage('students')}><Users size={16}/> Students</button><button className={page==='attendance'?'selected':''} onClick={()=>setPage('attendance')}><CalendarCheck size={16}/> Attendance</button><button className={page==='timetable'?'selected':''} onClick={()=>setPage('timetable')}><GraduationCap size={16}/> Timetable</button></>}
- {!hrOnly&&!librarianOnly&&<button className={page==='finance'?'selected':''} onClick={()=>setPage('finance')}><WalletCards size={16}/> Finance</button>}{hrOnly&&<button className={page==='staff'?'selected':''} onClick={()=>setPage('staff')}><UserRound size={16}/> Staff directory</button>}{!financeOnly&&!hrOnly&&<button className={page==='library'?'selected':''} onClick={()=>setPage('library')}><BookOpen size={16}/> Library</button>}
+ {!financeOnly&&!hrOnly&&!librarianOnly&&!transportOnly&&<><button className={page==='admissions'?'selected':''} onClick={()=>setPage('admissions')}><BookOpen size={16}/> Admissions</button><button className={page==='academics'?'selected':''} onClick={()=>setPage('academics')}><GraduationCap size={16}/> Academics</button><button className={page==='sections'?'selected':''} onClick={()=>setPage('sections')}><GraduationCap size={16}/> Sections</button><button className={page==='students'?'selected':''} onClick={()=>setPage('students')}><Users size={16}/> Students</button><button className={page==='attendance'?'selected':''} onClick={()=>setPage('attendance')}><CalendarCheck size={16}/> Attendance</button><button className={page==='timetable'?'selected':''} onClick={()=>setPage('timetable')}><GraduationCap size={16}/> Timetable</button></>}
+ {!hrOnly&&!librarianOnly&&<button className={page==='finance'?'selected':''} onClick={()=>setPage('finance')}><WalletCards size={16}/> Finance</button>}{hrOnly&&<button className={page==='staff'?'selected':''} onClick={()=>setPage('staff')}><UserRound size={16}/> Staff directory</button>}{!financeOnly&&!hrOnly&&!transportOnly&&<button className={page==='library'?'selected':''} onClick={()=>setPage('library')}><BookOpen size={16}/> Library</button>}{!financeOnly&&!hrOnly&&!librarianOnly&&<button className={page==='transport'?'selected':''} onClick={()=>setPage('transport')}><Truck size={16}/> Transport</button>}
  </div><button className="secondary-button school-nav-logout" onClick={()=>void supabase?.auth.signOut()}><LogOut size={15}/> Sign out</button></nav>
- {page==='library'?<LibraryWorkspace schoolId={schoolId} fullName={fullName}/>:page==='staff'?<StaffWorkspace schoolId={schoolId} fullName={fullName}/>:page==='finance'?<FinanceWorkspace schoolId={schoolId} fullName={fullName}/>:page==='admissions'?<AdmissionsWorkspace schoolId={schoolId} role={role as 'school_admin'|'principal'} fullName={fullName}/>:page==='academics'?<AcademicWorkspace schoolId={schoolId} fullName={fullName}/>:page==='sections'?<SectionWorkspace schoolId={schoolId} fullName={fullName}/>:page==='students'?<StudentWorkspace schoolId={schoolId} fullName={fullName}/>:page==='attendance'?<AttendanceWorkspace schoolId={schoolId} fullName={fullName}/>:<TimetableWorkspace schoolId={schoolId} fullName={fullName}/>}
+ {page==='transport'?<TransportWorkspace schoolId={schoolId} fullName={fullName}/>:page==='library'?<LibraryWorkspace schoolId={schoolId} fullName={fullName}/>:page==='staff'?<StaffWorkspace schoolId={schoolId} fullName={fullName}/>:page==='finance'?<FinanceWorkspace schoolId={schoolId} fullName={fullName}/>:page==='admissions'?<AdmissionsWorkspace schoolId={schoolId} role={role as 'school_admin'|'principal'} fullName={fullName}/>:page==='academics'?<AcademicWorkspace schoolId={schoolId} fullName={fullName}/>:page==='sections'?<SectionWorkspace schoolId={schoolId} fullName={fullName}/>:page==='students'?<StudentWorkspace schoolId={schoolId} fullName={fullName}/>:page==='attendance'?<AttendanceWorkspace schoolId={schoolId} fullName={fullName}/>:<TimetableWorkspace schoolId={schoolId} fullName={fullName}/>}
  </>
 }
