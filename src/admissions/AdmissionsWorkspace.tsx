@@ -43,11 +43,12 @@ export default function AdmissionsWorkspace({ schoolId, role, fullName }: Props)
     if (!supabase) return
     setSaving(true); setError('')
     const number = `ADM-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+    const { data: auth } = await supabase.auth.getUser()
     const { error: insertError } = await supabase.from('admission_applications').insert({
       school_id: schoolId, application_number: number, academic_year_id: form.year,
       applying_class_id: form.classId, applicant_first_name: form.first.trim(),
       applicant_last_name: form.last.trim() || null, guardian_name: form.guardian.trim(),
-      guardian_phone: form.phone.trim(), status: 'submitted', submitted_at: new Date().toISOString(),
+      guardian_phone: form.phone.trim(), created_by: auth.user?.id ?? null, status: 'submitted', submitted_at: new Date().toISOString(),
     })
     setSaving(false)
     if (insertError) { setError(insertError.message); return }
