@@ -6,14 +6,14 @@ type Student={id:string;first_name:string;last_name:string|null;admission_number
 type Enrollment={student_id:string}
 type Mark={student_id:string;status:'present'|'absent'|'late'|'excused'|'half_day'}
 type AttendanceRow={student_id:string;status:Mark['status']}
-export default function AttendanceWorkspace({schoolId,fullName}:{schoolId:string;fullName:string}){
+export default function AttendanceWorkspace({schoolId,fullName,teacherOnly=false}:{schoolId:string;fullName:string;teacherOnly?:boolean}){
  const [years,setYears]=useState<Option[]>([]),[classes,setClasses]=useState<Option[]>([]),[sections,setSections]=useState<Option[]>([]),[students,setStudents]=useState<Student[]>([])
  const [year,setYear]=useState(''),[classId,setClassId]=useState(''),[sectionId,setSectionId]=useState(''),[date,setDate]=useState(new Date().toISOString().slice(0,10))
  const [marks,setMarks]=useState<Record<string,Mark['status']>>({}),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- useEffect(()=>{if(!supabase)return;Promise.all([
+ useEffect(()=>{if(!supabase)return;let active=true;(async()=>{const [y,c]=await Promise.all([
   supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('classes').select('id,name').eq('school_id',schoolId).order('name')
- ]).then(([y,c])=>{if(y.error)setError(y.error.message);else setYears((y.data??[]) as Option[]);if(c.error)setError(c.error.message);else setClasses((c.data??[]) as Option[])})},[schoolId])
+ ]);if(!active)return;if(y.error)setError(y.error.message);else setYears((y.data??[]) as Option[]);if(c.error){setError(c.error.message);return}let visible=(c.data??[]) as Option[];if(teacherOnly){const {data:auth}=await supabase.auth.getUser();if(!auth.user){setError('Session expired.');return}const {data:assignments,error:e}=await supabase.from('class_subjects').select('class_id').eq('school_id',schoolId).eq('teacher_id',auth.user.id);if(e){setError(e.message);return}const assigned=new Set((assignments??[]).map(x=>x.class_id));visible=visible.filter(x=>assigned.has(x.id))}setClasses(visible)})();return()=>{active=false}},[schoolId,teacherOnly])
  useEffect(()=>{if(!supabase||!classId){setSections([]);setSectionId('');return}let active=true;supabase.from('sections').select('id,name').eq('school_id',schoolId).eq('class_id',classId).order('name').then(({data,error:e})=>{if(!active)return;if(e)setError(e.message);else setSections((data??[]) as Option[])});return()=>{active=false}},[schoolId,classId])
  const load=useCallback(async()=>{
   if(!supabase||!year||!classId)return
