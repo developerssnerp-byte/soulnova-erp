@@ -26,12 +26,15 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $$
-declare linked_role text;
+declare linked_role text; linked_status text;
 begin
-  select role into linked_role from public.profiles
+  select role, account_status into linked_role, linked_status from public.profiles
   where id = new.profile_id and school_id = new.school_id;
   if linked_role is distinct from new.relationship then
     raise exception 'Linked profile role must match the relationship';
+  end if;
+  if linked_status is distinct from 'active' then
+    raise exception 'Only active student or parent accounts can be linked';
   end if;
   return new;
 end;
