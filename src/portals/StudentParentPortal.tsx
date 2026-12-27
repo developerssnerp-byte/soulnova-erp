@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {BookOpen,CalendarCheck,LogOut,RefreshCw,WalletCards} from 'lucide-react'
+import {CalendarCheck,LogOut,RefreshCw,WalletCards} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 type LinkRow={student_id:string}
 type Student={id:string;admission_number:string;first_name:string;last_name:string|null;date_of_birth:string|null;guardian_name:string|null}
