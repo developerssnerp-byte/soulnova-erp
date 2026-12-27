@@ -119,7 +119,9 @@ Deno.serve(async (request) => {
     website: text(basic.website) || null,
     registration_number: text(basic.registrationNumber) || null,
     affiliation_number: text(basic.affiliationNumber) || null,
-    established_year: Number.isSafeInteger(Number(basic.establishedYear)) ? Number(basic.establishedYear) : null,
+    established_year: basic.establishedYear === null || basic.establishedYear === undefined || basic.establishedYear === ''
+      ? null
+      : Number.isSafeInteger(Number(basic.establishedYear)) ? Number(basic.establishedYear) : null,
     contacts,
     academic_settings: academics,
     subscription_starts_on: text(subscription.startsOn),
