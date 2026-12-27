@@ -166,3 +166,31 @@ for select to authenticated using (
       and l.school_id = sections.school_id and e.section_id = sections.id
   )
 );
+
+
+create policy timetable_entries_linked_self_read on public.timetable_entries
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and exists (
+    select 1 from public.student_profile_links l
+    join public.student_enrollments e on e.student_id = l.student_id and e.school_id = l.school_id
+    where l.profile_id = auth.uid() and l.relationship = public.current_soul_role()
+      and l.school_id = timetable_entries.school_id
+      and e.academic_year_id = timetable_entries.academic_year_id
+      and e.class_id = timetable_entries.class_id
+      and (timetable_entries.section_id is null or e.section_id = timetable_entries.section_id)
+  )
+);
+
+create policy library_books_linked_self_read on public.library_books
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and exists (
+    select 1 from public.student_profile_links l
+    where l.school_id = library_books.school_id
+      and l.profile_id = auth.uid()
+      and l.relationship = public.current_soul_role()
+  )
+);
