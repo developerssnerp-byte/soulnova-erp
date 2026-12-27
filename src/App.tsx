@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import SchoolRegistrationWizard from './schools/SchoolRegistrationWizard'
+import UserDirectory from './users/UserDirectory'
 import { useSuperAdminOverview } from './dashboard/useSuperAdminOverview'
 import { supabase } from './lib/supabase'
 import {
@@ -78,7 +79,7 @@ export default function App() {
           <div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{active}</strong></div></div>
           <div className="topbar-actions"><label className="global-search"><Search size={16}/><input placeholder="Search anything..." aria-label="Search"/><kbd>⌘ K</kbd></label><button className="icon-button notification-button" aria-label="Notifications"><Bell size={19}/><i/></button><button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LogOut size={18}/></button><div className="top-avatar">SN</div></div>
         </header>
-        <div className="page-content">
+        <div className="page-content">{active === 'Users & Roles' ? <UserDirectory /> : <>
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM OVERVIEW</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening across your school ecosystem today.</p></div><div className="welcome-actions"><button className="secondary-button"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><button className="primary-button" onClick={() => setShowSchoolWizard(true)}><Plus size={17}/> Add new school</button></div></div>
           {overview.error && <div className="empty-state" role="alert">Could not load live overview: {overview.error}</div>}
           <section className="metric-grid" aria-label="Platform metrics">
@@ -91,6 +92,7 @@ export default function App() {
           <section className="panel schools-panel"><div className="panel-heading schools-heading"><div><h2>Recently added schools</h2><p>Keep track of the latest schools joining SoulNova</p></div><button className="text-button" onClick={() => setActive('Schools')}>View all schools <ArrowUpRight size={15}/></button></div><div className="table-toolbar"><label className="table-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search schools..."/></label><button className="filter-button"><SlidersHorizontal size={15}/> Filters</button></div><div className="table-scroll"><table><thead><tr><th>SCHOOL NAME</th><th>PLAN</th><th>CREATED</th><th>STATUS</th><th/></tr></thead><tbody>{filteredSchools.map(s=><tr key={s.id}><td><div className="school-cell"><div className={`school-avatar ${s.tone}`}>{s.initials}</div><div><strong>{s.name}</strong><span>{s.location}</span></div></div></td><td><span className="plan-pill">{s.plan}</span></td><td className="student-count">{s.created}</td><td><span className={`status-pill ${s.status.toLowerCase()}`}><i/>{s.status}</span></td><td><button className="dots-button" aria-label={`More options for ${s.name}`}><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table>{filteredSchools.length===0 && <div className="empty-state">No schools match your search.</div>}</div><div className="table-bottom"><span>Showing <strong>{filteredSchools.length}</strong> of <strong>{overview.totalSchools ?? 0}</strong> schools</span><div><button className="page-arrow" aria-label="Previous page"><ChevronLeft size={16}/></button><button className="page-number">1</button><button className="page-arrow" aria-label="Next page"><ChevronRight size={16}/></button></div></div></section>
           <footer className="footer"><span>© 2026 SoulNova Technologies</span><span><i className="live-dot"/> All systems operational</span><span>Made for better schools <span className="heart">♥</span></span></footer>
         </div>
+      </>}
       </main>
     </div>
   )
