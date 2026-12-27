@@ -18,7 +18,9 @@ export default function AttendanceWorkspace({schoolId,fullName}:{schoolId:string
  const load=useCallback(async()=>{
   if(!supabase||!year||!classId)return
   setLoading(true);setError('');setNotice('')
-  const {data:enrollments,error:e1}=await supabase.from('student_enrollments').select('student_id').eq('school_id',schoolId).eq('academic_year_id',year).eq('class_id',classId).eq('status','enrolled')
+  let enrollmentQuery=supabase.from('student_enrollments').select('student_id').eq('school_id',schoolId).eq('academic_year_id',year).eq('class_id',classId).eq('status','enrolled')
+  if(sectionId)enrollmentQuery=enrollmentQuery.eq('section_id',sectionId)
+  const {data:enrollments,error:e1}=await enrollmentQuery
   if(e1){setError(e1.message);setLoading(false);return}
   const ids=((enrollments??[]) as Enrollment[]).map(x=>x.student_id)
   if(!ids.length){setStudents([]);setMarks({});setLoading(false);return}
