@@ -57,7 +57,7 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
   let examsList:Exam[]=[]
   const {data:allClassSubjects,error:allClassSubjectsError}=await supabase.from('class_subjects').select('id,subjects(name)').eq('school_id',schoolId)
   if(allClassSubjectsError)setError(allClassSubjectsError.message)
-  let classSubjectList:ClassSubject[]=(allClassSubjects??[]) as unknown as ClassSubject[]
+  const classSubjectList:ClassSubject[]=(allClassSubjects??[]) as unknown as ClassSubject[]
   if(examSubjectIds.length){
    const {data:es,error:ese}=await supabase.from('exam_subjects').select('id,exam_id,class_subject_id,max_marks').eq('school_id',schoolId).in('id',examSubjectIds)
    if(ese)setError(ese.message)
