@@ -144,3 +144,12 @@
 
 
 .admissions-shell .directory-page{max-width:none;margin:0;padding:0}
+
+.platform-school-select{max-width:480px;margin:16px 0}
+.platform-school-context{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#f5f8ff;border:1px solid #e5ecfa;border-radius:10px;margin-bottom:14px}
+.platform-school-context strong{font-size:13px;color:#17243b}.platform-school-context span{font-size:11px;color:#738199}
+.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.module-toggle-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e8edf5;border-radius:10px;background:#fff}
+.module-toggle-card>div{display:flex;flex-direction:column;gap:4px}.module-toggle-card strong{font-size:12px;color:#17243b}.module-toggle-card>div span{font-size:10px;color:#7d8ba0}
+.module-switch{display:flex;align-items:center;gap:4px;border:0;background:transparent;color:#7b879a;font-size:10px;cursor:pointer}.module-switch.enabled{color:#356ae6}.module-switch:disabled{opacity:.5;cursor:wait}
+@media(max-width:650px){.module-grid{grid-template-columns:1fr}}
