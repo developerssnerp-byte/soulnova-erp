@@ -2,6 +2,7 @@ import { useState } from 'react'
 import SchoolRegistrationWizard from './schools/SchoolRegistrationWizard'
 import UserDirectory from './users/UserDirectory'
 import SchoolDirectory from './schools/SchoolDirectory'
+import PlatformOperations from './admin/PlatformOperations'
 import { useSuperAdminOverview } from './dashboard/useSuperAdminOverview'
 import { supabase } from './lib/supabase'
 import {
@@ -80,7 +81,7 @@ export default function App({ fullName = 'Super Admin' }: { fullName?: string })
           <div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{active}</strong></div></div>
           <div className="topbar-actions"><label className="global-search"><Search size={16}/><input placeholder="Search anything..." aria-label="Search"/><kbd>⌘ K</kbd></label><button className="icon-button notification-button" aria-label="Notifications"><Bell size={19}/><i/></button><button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LogOut size={18}/></button><div className="top-avatar">{fullName.slice(0,1).toUpperCase()}</div></div>
         </header>
-        <div className="page-content">{active === 'Users & Roles' ? <UserDirectory /> : active === 'Schools' ? <SchoolDirectory /> : <>
+        <div className="page-content">{active === 'Users & Roles' ? <UserDirectory /> : active === 'Schools' ? <SchoolDirectory /> : active === 'Modules' ? <PlatformOperations section="modules"/> : active === 'Subscriptions' ? <PlatformOperations section="subscriptions"/> : active === 'Security & Audit' ? <PlatformOperations section="audit"/> : <>
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM OVERVIEW</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening across your school ecosystem today.</p></div><div className="welcome-actions"><button className="secondary-button"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><button className="primary-button" onClick={() => setShowSchoolWizard(true)}><Plus size={17}/> Add new school</button></div></div>
           {overview.error && <div className="empty-state" role="alert">Could not load live overview: {overview.error}</div>}
           <section className="metric-grid" aria-label="Platform metrics">
