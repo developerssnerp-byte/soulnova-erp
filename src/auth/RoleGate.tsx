@@ -6,6 +6,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import SchoolWorkspace from '../schools/SchoolWorkspace'
 import App from '../App'
 import TeacherWorkspace from '../teachers/TeacherWorkspace'
+import StudentParentPortal from '../portals/StudentParentPortal'
 
 type Profile = { role: string; account_status: string; school_id: string | null; full_name: string | null }
 export default function RoleGate() {
@@ -53,6 +54,7 @@ export default function RoleGate() {
   if(!profile||profile.account_status!=='active')return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><ShieldCheck size={24}/></div><h1>Account access unavailable</h1><p className="auth-description">{error||'Your profile is missing, inactive, or not provisioned.'}</p><button className="auth-submit" onClick={()=>void supabase?.auth.signOut()}>Sign out</button></section></main>
   if(profile.role==='super_admin')return <App/>
   if(profile.role==='teacher'&&profile.school_id)return <TeacherWorkspace schoolId={profile.school_id} fullName={profile.full_name||'Teacher'}/>
+  if((profile.role==='student'||profile.role==='parent')&&profile.school_id)return <StudentParentPortal schoolId={profile.school_id} fullName={profile.full_name||'Student'} role={profile.role}/>
   if((profile.role==='school_admin'||profile.role==='principal'||profile.role==='accountant'||profile.role==='hr_manager'||profile.role==='librarian'||profile.role==='transport_manager')&&profile.school_id)return <SchoolWorkspace schoolId={profile.school_id} role={profile.role} fullName={profile.full_name||'School administrator'}/>
   return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><ShieldCheck size={24}/></div><h1>Workspace not ready</h1><p className="auth-description">Your account is active, but its role-specific workspace is not yet available or its school assignment is missing.</p><button className="auth-submit" onClick={()=>void supabase?.auth.signOut()}>Sign out</button></section></main>
 }
