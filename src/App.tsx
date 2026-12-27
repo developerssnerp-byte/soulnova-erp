@@ -28,7 +28,7 @@ const navigation = [
   { label: 'Security & Audit', icon: ShieldCheck },
 ]
 
-export default function App() {
+export default function App({ fullName = 'Super Admin' }: { fullName?: string }) {
   const [active, setActive] = useState('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -56,7 +56,7 @@ export default function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark">SN</div>
+          
           <div><div className="brand-name">SoulNova</div><div className="brand-caption">SCHOOL ECOSYSTEM</div></div>
           <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={18}/></button>
         </div>
@@ -71,14 +71,14 @@ export default function App() {
           <button className="nav-item" onClick={() => setActive('Help & support')}><CircleHelp size={18}/><span>Help & support</span></button>
         </nav>
         <div className="sidebar-footer"><div className="support-icon"><LifeBuoy size={17}/></div><div><strong>Need a hand?</strong><span>Visit our help centre</span></div><ArrowUpRight size={15}/></div>
-        <div className="profile-mini"><div className="avatar avatar-blue">SN</div><div className="profile-copy"><strong>SoulNova Owner</strong><span>Super Administrator</span></div><MoreHorizontal size={19}/></div>
+        <div className="profile-mini"><div className="avatar avatar-blue">{fullName.slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>{fullName}</strong><span>Super Administrator</span></div><MoreHorizontal size={19}/></div>
       </aside>
 
       {showSchoolWizard && <SchoolRegistrationWizard onClose={() => setShowSchoolWizard(false)} />}
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{active}</strong></div></div>
-          <div className="topbar-actions"><label className="global-search"><Search size={16}/><input placeholder="Search anything..." aria-label="Search"/><kbd>⌘ K</kbd></label><button className="icon-button notification-button" aria-label="Notifications"><Bell size={19}/><i/></button><button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LogOut size={18}/></button><div className="top-avatar">SN</div></div>
+          <div className="topbar-actions"><label className="global-search"><Search size={16}/><input placeholder="Search anything..." aria-label="Search"/><kbd>⌘ K</kbd></label><button className="icon-button notification-button" aria-label="Notifications"><Bell size={19}/><i/></button><button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LogOut size={18}/></button><div className="top-avatar">{fullName.slice(0,1).toUpperCase()}</div></div>
         </header>
         <div className="page-content">{active === 'Users & Roles' ? <UserDirectory /> : active === 'Schools' ? <SchoolDirectory /> : <>
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM OVERVIEW</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening across your school ecosystem today.</p></div><div className="welcome-actions"><button className="secondary-button"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><button className="primary-button" onClick={() => setShowSchoolWizard(true)}><Plus size={17}/> Add new school</button></div></div>
