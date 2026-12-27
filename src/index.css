@@ -89,3 +89,5 @@
 .attendance-filters>.primary-button{height:40px;white-space:nowrap}
 .attendance-filters~.table-scroll td select{border:1px solid #e2e8f0;border-radius:6px;padding:7px;background:#fff;color:#43526a;font-size:10px}
 @media(max-width:850px){.attendance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-filters>.primary-button{grid-column:1/-1;justify-self:start}}
+
+.finance-payment-title{grid-column:1/-1;color:#17243b;font-size:12px;font-weight:700;padding-bottom:4px}
