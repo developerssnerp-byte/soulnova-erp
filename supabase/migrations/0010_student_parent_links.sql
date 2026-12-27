@@ -129,3 +129,40 @@ for select to authenticated using (
       and l.relationship = public.current_soul_role()
   )
 );
+
+
+-- Linked students and parents can read non-sensitive academic labels for their enrolments.
+create policy academic_years_linked_self_read on public.academic_years
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and exists (
+    select 1 from public.student_profile_links l
+    join public.student_enrollments e on e.student_id = l.student_id and e.school_id = l.school_id
+    where l.profile_id = auth.uid() and l.relationship = public.current_soul_role()
+      and l.school_id = academic_years.school_id
+      and e.academic_year_id = academic_years.id
+  )
+);
+create policy classes_linked_self_read on public.classes
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and exists (
+    select 1 from public.student_profile_links l
+    join public.student_enrollments e on e.student_id = l.student_id and e.school_id = l.school_id
+    where l.profile_id = auth.uid() and l.relationship = public.current_soul_role()
+      and l.school_id = classes.school_id and e.class_id = classes.id
+  )
+);
+create policy sections_linked_self_read on public.sections
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and exists (
+    select 1 from public.student_profile_links l
+    join public.student_enrollments e on e.student_id = l.student_id and e.school_id = l.school_id
+    where l.profile_id = auth.uid() and l.relationship = public.current_soul_role()
+      and l.school_id = sections.school_id and e.section_id = sections.id
+  )
+);
