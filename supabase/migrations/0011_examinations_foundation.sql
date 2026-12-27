@@ -147,3 +147,34 @@ with check (
   )
 );
 grant select, insert, update, delete on public.exams, public.exam_subjects, public.exam_marks to authenticated;
+
+
+create policy exams_linked_self_read on public.exams
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and status = 'published'
+  and exists (
+    select 1 from public.student_profile_links l
+    join public.student_enrollments e on e.student_id = l.student_id and e.school_id = l.school_id
+    where l.profile_id = auth.uid() and l.relationship = public.current_soul_role()
+      and l.school_id = exams.school_id and e.academic_year_id = exams.academic_year_id
+  )
+);
+
+create policy exam_subjects_linked_self_read on public.exam_subjects
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and exists (
+    select 1 from public.exams ex
+    join public.class_subjects cs on cs.id = exam_subjects.class_subject_id
+      and cs.school_id = exam_subjects.school_id
+    join public.student_profile_links l on l.school_id = exam_subjects.school_id
+    join public.student_enrollments e on e.student_id = l.student_id and e.school_id = l.school_id
+    where ex.id = exam_subjects.exam_id and ex.school_id = exam_subjects.school_id
+      and ex.status = 'published'
+      and l.profile_id = auth.uid() and l.relationship = public.current_soul_role()
+      and e.academic_year_id = ex.academic_year_id and e.class_id = cs.class_id
+  )
+);
