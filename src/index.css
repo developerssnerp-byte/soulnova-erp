@@ -91,3 +91,12 @@
 @media(max-width:850px){.attendance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-filters>.primary-button{grid-column:1/-1;justify-self:start}}
 
 .finance-payment-title{grid-column:1/-1;color:#17243b;font-size:12px;font-weight:700;padding-bottom:4px}
+
+.portal-student-card{margin-bottom:16px}
+.portal-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px 0;border-bottom:1px solid #edf0f5}
+.portal-summary-grid>div{display:flex;flex-direction:column;gap:5px}.portal-summary-grid span{font-size:10px;color:#8290a5}.portal-summary-grid strong{font-size:13px;color:#17243b}
+.portal-section{padding-top:16px}.portal-section h3{display:flex;align-items:center;gap:7px;font-size:13px;color:#17243b;margin:0 0 10px}
+.portal-attendance-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.portal-attendance-list>div{display:flex;justify-content:space-between;gap:8px;padding:10px;border:1px solid #edf0f5;border-radius:8px;font-size:10px;color:#64748b}
+.portal-attendance-list strong{text-transform:capitalize;color:#17243b}
+@media(max-width:650px){.portal-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-attendance-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
