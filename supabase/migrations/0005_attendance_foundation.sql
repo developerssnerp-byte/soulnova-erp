@@ -4,6 +4,13 @@
 alter table public.sections
   add constraint sections_id_class_school_unique unique (id, class_id, school_id);
 
+-- Tighten the earlier enrollment FK so a section cannot be assigned to a different class.
+alter table public.student_enrollments
+  drop constraint if exists enrollment_section_same_school;
+alter table public.student_enrollments
+  add constraint enrollment_section_same_class foreign key (section_id, class_id, school_id)
+    references public.sections(id, class_id, school_id) on delete restrict;
+
 create table if not exists public.attendance_sessions (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
