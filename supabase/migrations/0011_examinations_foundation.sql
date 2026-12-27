@@ -178,3 +178,17 @@ for select to authenticated using (
       and e.academic_year_id = ex.academic_year_id and e.class_id = cs.class_id
   )
 );
+
+
+create policy class_subjects_linked_self_read on public.class_subjects
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() in ('student','parent')
+  and exists (
+    select 1 from public.student_profile_links l
+    join public.student_enrollments e on e.student_id = l.student_id and e.school_id = l.school_id
+    where l.profile_id = auth.uid() and l.relationship = public.current_soul_role()
+      and l.school_id = class_subjects.school_id
+      and e.class_id = class_subjects.class_id
+  )
+);
