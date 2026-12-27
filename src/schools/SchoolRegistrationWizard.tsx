@@ -1,30 +1,58 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, X } from 'lucide-react'
+import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
 type Props = { onClose: () => void }
+type RegistrationResult = {
+  school?: { schoolCode?: string; status?: string }
+  invitation?: { email?: string; status?: string }
+}
 
 const steps = ['Basic information', 'Address', 'Contacts', 'Academics', 'Modules', 'Subscription & admin']
-const modules = [
-  'Dashboard Management', 'School Management', 'User Management', 'Roles & Permissions',
-  'Student Management', 'Teacher & Staff Management', 'Academic Management', 'Finance Management',
-  'HR & Payroll', 'Transport Management', 'Library Management', 'Inventory Management',
-  'Communication Management', 'Reports & Analytics', 'Security & Audit Logs', 'System Settings',
-  'Integrations', 'Backup & Restore',
+const moduleOptions = [
+  { key: 'dashboard', label: 'Dashboard Management' },
+  { key: 'school_management', label: 'School Management' },
+  { key: 'user_management', label: 'User Management' },
+  { key: 'roles_permissions', label: 'Roles & Permissions' },
+  { key: 'student_management', label: 'Student Management' },
+  { key: 'staff_management', label: 'Teacher & Staff Management' },
+  { key: 'academic_management', label: 'Academic Management' },
+  { key: 'finance_management', label: 'Finance Management' },
+  { key: 'hr_payroll', label: 'HR & Payroll' },
+  { key: 'transport_management', label: 'Transport Management' },
+  { key: 'library_management', label: 'Library Management' },
+  { key: 'inventory_management', label: 'Inventory Management' },
+  { key: 'communication', label: 'Communication Management' },
+  { key: 'reports_analytics', label: 'Reports & Analytics' },
+  { key: 'security_audit', label: 'Security & Audit Logs' },
+  { key: 'system_settings', label: 'System Settings' },
+  { key: 'integrations', label: 'Integrations' },
+  { key: 'backup_restore', label: 'Backup & Restore' },
 ]
+const splitList = (value: string) => value.split(',').map(item => item.trim()).filter(Boolean)
+const optionalNumber = (value: string) => value.trim() ? Number(value) : null
 
 export default function SchoolRegistrationWizard({ onClose }: Props) {
   const [step, setStep] = useState(0)
   const [submitted, setSubmitted] = useState(false)
-  const [selectedModules, setSelectedModules] = useState<string[]>(modules.filter(m => m !== 'HR & Payroll'))
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [result, setResult] = useState<RegistrationResult | null>(null)
+  const [selectedModules, setSelectedModules] = useState<string[]>(
+    moduleOptions.filter(module => module.key !== 'hr_payroll').map(module => module.key),
+  )
   const [form, setForm] = useState<Record<string, string>>({
     officialName: '', displayName: '', schoolType: 'Private', board: '', email: '', phone: '',
+    website: '', registrationNumber: '', affiliationNumber: '',
     country: 'India', state: '', district: '', city: '', address: '', postalCode: '',
     managementName: '', managementEmail: '', principalName: '', principalEmail: '',
     officePhone: '', academicYear: '2026–2027', classes: '', sections: 'A, B, C',
     medium: 'English', startTime: '08:30', endTime: '15:30', workingDays: 'Monday–Friday',
-    studentEstimate: '', teacherEstimate: '', campuses: '1', plan: 'Standard',
-    startDate: '', endDate: '', studentLimit: '', adminName: '', adminEmail: '', adminPhone: '',
+    studentEstimate: '', teacherEstimate: '', staffEstimate: '', campuses: '1',
+    plan: 'Standard', startDate: '', endDate: '', studentLimit: '',
+    adminName: '', adminEmail: '', adminPhone: '',
   })
+
   const update = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }))
   const requiredByStep: Record<number, string[]> = {
     0: ['officialName', 'displayName', 'board', 'email', 'phone'],
@@ -35,12 +63,27 @@ export default function SchoolRegistrationWizard({ onClose }: Props) {
     5: ['plan', 'startDate', 'endDate', 'studentLimit', 'adminName', 'adminEmail', 'adminPhone'],
   }
   const missing = requiredByStep[step].filter(key => !form[key]?.trim())
-  const toggleModule = (name: string) => setSelectedModules(current =>
-    current.includes(name) ? current.filter(item => item !== name) : [...current, name])
+  const emailInvalid = (value: string) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+  const stepError = step === 0 && form.email && emailInvalid(form.email)
+    ? 'Enter a valid school email.'
+    : step === 1 && form.postalCode && !/^\d{5,10}$/.test(form.postalCode)
+      ? 'Enter a valid postal code.'
+      : step === 2 && form.principalEmail && emailInvalid(form.principalEmail)
+        ? 'Enter a valid principal email.'
+        : step === 5 && form.adminEmail && emailInvalid(form.adminEmail)
+          ? 'Enter a valid School Admin email.'
+          : step === 5 && form.startDate && form.endDate && form.endDate < form.startDate
+            ? 'Subscription end date must be on or after its start date.'
+            : ''
+
+  const toggleModule = (key: string) => setSelectedModules(current =>
+    current.includes(key) ? current.filter(item => item !== key) : [...current, key])
+
   const field = (label: string, key: string, placeholder = '', type = 'text') => (
     <label className="wizard-field" key={key}>
       <span>{label}</span>
-      <input type={type} value={form[key] ?? ''} placeholder={placeholder} onChange={event => update(key, event.target.value)} />
+      <input type={type} value={form[key] ?? ''} placeholder={placeholder}
+        onChange={event => update(key, event.target.value)} />
     </label>
   )
   const select = (label: string, key: string, options: string[]) => (
@@ -52,12 +95,106 @@ export default function SchoolRegistrationWizard({ onClose }: Props) {
     </label>
   )
 
+  async function createSchool() {
+    if (!supabase || !isSupabaseConfigured) {
+      setError('Supabase is not configured. Add the project URL and publishable key, then try again.')
+      return
+    }
+    if (emailInvalid(form.email) || emailInvalid(form.principalEmail) || emailInvalid(form.adminEmail)) {
+      setError('Check the school, Principal and School Admin email addresses.')
+      return
+    }
+    if (form.endDate < form.startDate) {
+      setError('Subscription end date must be on or after its start date.')
+      return
+    }
+    if (selectedModules.length === 0) {
+      setError('Enable at least one ERP module.')
+      return
+    }
+
+    setSubmitting(true)
+    setError('')
+    const workingDays = form.workingDays.includes('–')
+      ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+      : splitList(form.workingDays)
+    const payload = {
+      basic: {
+        officialName: form.officialName,
+        displayName: form.displayName,
+        schoolType: form.schoolType.toLowerCase(),
+        board: form.board,
+        establishedYear: null,
+        registrationNumber: form.registrationNumber,
+        affiliationNumber: form.affiliationNumber,
+        website: form.website,
+        email: form.email,
+        phone: form.phone,
+      },
+      address: {
+        country: form.country,
+        state: form.state,
+        district: form.district,
+        city: form.city,
+        addressLine: form.address,
+        postalCode: form.postalCode,
+        timezone: 'Asia/Kolkata',
+      },
+      contacts: {
+        management: { name: form.managementName, designation: 'Correspondent / Chairman', email: form.managementEmail, phone: '' },
+        principal: { name: form.principalName, designation: 'Principal', email: form.principalEmail, phone: '' },
+        office: { name: 'School Office', designation: 'Office contact', email: form.email, phone: form.officePhone || form.phone },
+      },
+      academics: {
+        academicYear: form.academicYear,
+        classes: splitList(form.classes),
+        sections: splitList(form.sections),
+        mediumOfInstruction: form.medium,
+        workingDays,
+        schoolStartTime: form.startTime,
+        schoolEndTime: form.endTime,
+        estimatedStudents: optionalNumber(form.studentEstimate),
+        estimatedTeachers: optionalNumber(form.teacherEstimate),
+        estimatedStaff: optionalNumber(form.staffEstimate),
+        campusCount: Number(form.campuses) || 1,
+      },
+      modules: selectedModules,
+      subscription: {
+        planId: form.plan.toLowerCase(),
+        startsOn: form.startDate,
+        endsOn: form.endDate,
+        studentLimit: Number(form.studentLimit),
+        status: 'trial',
+      },
+      schoolAdmin: {
+        fullName: form.adminName,
+        email: form.adminEmail,
+        phone: form.adminPhone,
+      },
+    }
+
+    const { data, error: invokeError } = await supabase.functions.invoke('register-school', { body: payload })
+    setSubmitting(false)
+    if (invokeError) {
+      setError(invokeError.message || 'School registration failed. Please try again.')
+      return
+    }
+    if (data?.error || !data?.success) {
+      setError(data?.error || 'The registration service returned an unexpected response.')
+      return
+    }
+    setResult(data as RegistrationResult)
+    setSubmitted(true)
+  }
+
   if (submitted) return (
     <div className="wizard-backdrop" role="presentation">
       <section className="wizard-panel wizard-complete" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
         <div className="wizard-complete-icon"><Check size={28}/></div>
-        <h2 id="wizard-title">Registration details prepared</h2>
-        <p>The school registration interface is working. Supabase is not connected yet, so this preview has not created or saved a school record.</p>
+        <h2 id="wizard-title">School registration submitted</h2>
+        <p><strong>{form.displayName}</strong> has been created with status <strong>{result?.school?.status ?? 'Pending Verification'}</strong>.</p>
+        {result?.school?.schoolCode && <p className="wizard-note">School code: <strong>{result.school.schoolCode}</strong></p>}
+        {result?.invitation?.email && <p className="wizard-note">School Admin invitation sent to <strong>{result.invitation.email}</strong>.</p>}
         <button className="primary-button" onClick={onClose}>Return to dashboard</button>
       </section>
     </div>
@@ -82,7 +219,8 @@ export default function SchoolRegistrationWizard({ onClose }: Props) {
             {field('School email *', 'email', 'office@school.edu', 'email')}
             {field('School phone *', 'phone', '+91')}
             {field('Website', 'website', 'https://')}
-            {field('Registration / affiliation number', 'registrationNumber', 'Optional')}
+            {field('Registration number', 'registrationNumber', 'Optional')}
+            {field('Affiliation number', 'affiliationNumber', 'Optional')}
           </div></>}
           {step === 1 && <><h3>School address</h3><p>Used for school records, regional settings and communication.</p><div className="wizard-grid">
             {field('Country', 'country')}{field('State *', 'state')}{field('District *', 'district')}{field('City *', 'city')}
@@ -94,14 +232,17 @@ export default function SchoolRegistrationWizard({ onClose }: Props) {
             {field('Office contact phone', 'officePhone', '+91')}
           </div></>}
           {step === 3 && <><h3>Academic configuration</h3><p>Initial academic settings can be changed later by authorized school staff.</p><div className="wizard-grid">
-            {field('Academic year *', 'academicYear', '2026–2027')}{field('Classes *', 'classes', 'e.g. LKG, UKG, 1–12')}
+            {field('Academic year *', 'academicYear', '2026–2027')}{field('Classes *', 'classes', 'Separate with commas')}
             {field('Sections *', 'sections', 'e.g. A, B, C')}{field('Medium of instruction', 'medium')}
-            {field('Working days', 'workingDays', 'Monday–Friday')}{field('Estimated students', 'studentEstimate', 'e.g. 1200', 'number')}
-            {field('Estimated teachers', 'teacherEstimate', 'e.g. 65', 'number')}{field('Number of campuses', 'campuses', '1', 'number')}
+            {field('Working days', 'workingDays', 'Monday–Friday or comma-separated')}
+            {field('Estimated students', 'studentEstimate', 'e.g. 1200', 'number')}
+            {field('Estimated teachers', 'teacherEstimate', 'e.g. 65', 'number')}
+            {field('Estimated non-teaching staff', 'staffEstimate', 'Optional', 'number')}
+            {field('Number of campuses', 'campuses', '1', 'number')}
             {field('School start time', 'startTime', '', 'time')}{field('School end time', 'endTime', '', 'time')}
           </div></>}
           {step === 4 && <><h3>Choose enabled ERP modules</h3><p>Only selected modules will be available to this school. HR is optional.</p><div className="wizard-module-grid">
-            {modules.map(name => <label className="wizard-module" key={name}><input type="checkbox" checked={selectedModules.includes(name)} onChange={() => toggleModule(name)}/><span>{name}</span></label>)}
+            {moduleOptions.map(module => <label className="wizard-module" key={module.key}><input type="checkbox" checked={selectedModules.includes(module.key)} onChange={() => toggleModule(module.key)}/><span>{module.label}</span></label>)}
           </div><div className="wizard-note">{selectedModules.length} of 18 modules enabled. Schools can change eligible modules later.</div></>}
           {step === 5 && <><h3>Subscription and School Admin</h3><p>Configure the initial plan and invite the person responsible for this school.</p><div className="wizard-grid">
             {select('Subscription plan', 'plan', ['Standard', 'Professional', 'Enterprise', 'Trial'])}
@@ -109,12 +250,16 @@ export default function SchoolRegistrationWizard({ onClose }: Props) {
             {field('Student licence limit *', 'studentLimit', 'e.g. 1500', 'number')}
             {field('School Admin full name *', 'adminName')}{field('School Admin email *', 'adminEmail', '', 'email')}
             {field('School Admin phone *', 'adminPhone', '+91')}
-          </div><div className="wizard-note">A secure invitation and account activation will be enabled after authentication and email services are connected.</div></>}
+          </div><div className="wizard-note">The School Admin receives an email invitation. Their account remains pending until they accept and activate it.</div></>}
+          {error && <p className="wizard-error" role="alert">{error}</p>}
         </div>
         <footer className="wizard-footer">
-          <button className="secondary-button" onClick={() => step === 0 ? onClose() : setStep(value => value - 1)}>{step === 0 ? 'Cancel' : <><ArrowLeft size={16}/> Back</>}</button>
-          <span className="wizard-validation">{missing.length ? `${missing.length} required field(s) remaining` : 'Step details look complete'}</span>
-          <button className="primary-button" disabled={missing.length > 0 || (step === 4 && selectedModules.length === 0)} onClick={() => step < 5 ? setStep(value => value + 1) : setSubmitted(true)}>{step === 5 ? 'Review registration' : 'Continue'} <ArrowRight size={16}/></button>
+          <button className="secondary-button" disabled={submitting} onClick={() => step === 0 ? onClose() : setStep(value => value - 1)}>{step === 0 ? 'Cancel' : <><ArrowLeft size={16}/> Back</>}</button>
+          <span className="wizard-validation">{stepError || (missing.length ? `${missing.length} required field(s) remaining` : 'Step details look complete')}</span>
+          <button className="primary-button" disabled={submitting || missing.length > 0 || Boolean(stepError) || (step === 4 && selectedModules.length === 0)}
+            onClick={() => step < 5 ? setStep(value => value + 1) : void createSchool()}>
+            {submitting ? <><LoaderCircle size={16} className="spin"/> Creating…</> : step === 5 ? 'Create school' : 'Continue'} {!submitting && <ArrowRight size={16}/>}
+          </button>
         </footer>
       </section>
     </div>
