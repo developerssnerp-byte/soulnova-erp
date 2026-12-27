@@ -39,7 +39,7 @@ Deno.serve(async (request) => {
   try { body = await request.json() } catch { return json({ error: 'Request body must be valid JSON.' }, 400) }
   const schoolId = typeof body.school_id === 'string' ? body.school_id.trim() : ''
   const nextStatus = typeof body.school_status === 'string' ? body.school_status.trim() : ''
-  if (!schoolId || !['Active','Suspended','Closed'].includes(nextStatus)) {
+  if (!schoolId || nextStatus !== 'Active') {
     return json({ error: 'Provide a school and a valid review status.' }, 400)
   }
 
