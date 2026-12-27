@@ -56,8 +56,9 @@ export default function AdmissionsWorkspace({ schoolId, role, fullName }: Props)
 
   async function changeStatus(id: string, status: string) {
     if (!supabase) return
+    const { data: auth } = await supabase.auth.getUser()
     const { error: updateError } = await supabase.from('admission_applications').update({
-      status, reviewed_at: new Date().toISOString(),
+      status, reviewed_at: new Date().toISOString(), reviewed_by: auth.user?.id ?? null,
     }).eq('id', id).eq('school_id', schoolId)
     if (updateError) setError(updateError.message)
     else await load()
