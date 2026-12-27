@@ -63,7 +63,6 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
    if(ese)setError(ese.message)
    subjectsList=(es??[]) as ExamSubject[]
    const examIds=[...new Set(subjectsList.map(x=>x.exam_id))]
-   const csIds=[...new Set(subjectsList.map(x=>x.class_subject_id))]
    const {data:ex,error:xe}=await supabase.from('exams').select('id,name,exam_type').eq('school_id',schoolId).in('id',examIds)
    if(xe)setError(xe.message);else examsList=(ex??[]) as Exam[]
   }
