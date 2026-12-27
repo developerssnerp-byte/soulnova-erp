@@ -114,7 +114,7 @@ create table if not exists public.student_enrollments (
   constraint enrollment_class_same_school foreign key (class_id, school_id)
     references public.classes(id, school_id) on delete restrict,
   constraint enrollment_section_same_school foreign key (section_id, school_id)
-    references public.sections(id, school_id) on delete set null,
+    references public.sections(id, school_id) on delete restrict,
   constraint enrollment_one_per_year unique (student_id, academic_year_id),
   constraint enrollment_roll_unique unique (school_id, academic_year_id, class_id, section_id, roll_number)
 );
