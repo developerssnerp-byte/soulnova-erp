@@ -1,6 +1,7 @@
 -- SoulNova timetable foundation.
 alter table public.class_subjects
-  add constraint class_subjects_id_school_unique unique (id, school_id);
+  add constraint class_subjects_id_school_unique unique (id, school_id),
+  add constraint class_subjects_id_class_school_unique unique (id, class_id, school_id);
 
 create table if not exists public.timetable_entries (
   id uuid primary key default gen_random_uuid(),
