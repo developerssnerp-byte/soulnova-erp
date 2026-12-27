@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Users, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import UserProvisioningForm from './UserProvisioningForm'
@@ -16,7 +16,7 @@ export default function UserDirectory({schoolId=null,actorRole='super_admin',sup
   const [status,setStatus]=useState('all')
   const [showInvite,setShowInvite]=useState(false)
   const [notice,setNotice]=useState('')
-  async function loadProfiles() {
+  const loadProfiles=useCallback(async()=>{
     if(!supabase){setError('Supabase is not configured.');setLoading(false);return}
     setLoading(true);setError('')
     let request=supabase.from('profiles').select('id, full_name, role, account_status, school_id, phone, created_at').order('created_at',{ascending:false}).limit(500)
@@ -24,8 +24,8 @@ export default function UserDirectory({schoolId=null,actorRole='super_admin',sup
     const {data,error:requestError}=await request
     if(requestError){setError(requestError.message);setProfiles([])}else{setProfiles((data??[]) as Profile[])}
     setLoading(false)
-  }
-  useEffect(()=>{void loadProfiles()},[])
+  },[schoolId])
+  useEffect(()=>{void loadProfiles()},[loadProfiles])
   const filtered=useMemo(()=>profiles.filter(profile=>{
     const term=query.trim().toLowerCase()
     const matches=!term||profile.full_name.toLowerCase().includes(term)||profile.id.toLowerCase().includes(term)||(profile.phone??'').toLowerCase().includes(term)
