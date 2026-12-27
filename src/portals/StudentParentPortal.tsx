@@ -64,12 +64,8 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
    subjectsList=(es??[]) as ExamSubject[]
    const examIds=[...new Set(subjectsList.map(x=>x.exam_id))]
    const csIds=[...new Set(subjectsList.map(x=>x.class_subject_id))]
-   const [ex,cs]=await Promise.all([
-    supabase.from('exams').select('id,name,exam_type').eq('school_id',schoolId).in('id',examIds),
-    supabase.from('class_subjects').select('id,subjects(name)').eq('school_id',schoolId).in('id',csIds)
-   ])
-   if(ex.error)setError(ex.error.message);else examsList=(ex.data??[]) as Exam[]
-   if(cs.error)setError(cs.error.message);else classSubjectList=(cs.data??[]) as unknown as ClassSubject[]
+   const {data:ex,error:xe}=await supabase.from('exams').select('id,name,exam_type').eq('school_id',schoolId).in('id',examIds)
+   if(xe)setError(xe.message);else examsList=(ex??[]) as Exam[]
   }
   setStudents((s.data??[]) as Student[]);setEnrollments((e.data??[]) as Enrollment[]);setInvoices(inv);setPayments((p??[]) as Payment[]);setAttendance((a.data??[]) as Attendance[]);setExamMarks(marksList);setExamSubjects(subjectsList);setExams(examsList);setClassSubjects(classSubjectList);setTimetable((timetableData.data??[]) as TimetableSlot[]);setBooks((bookData.data??[]) as Book[]);setYears((y.data??[]) as Label[]);setClasses((c.data??[]) as Label[]);setSections((se.data??[]) as Label[])
   setLoading(false)
