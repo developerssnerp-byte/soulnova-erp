@@ -27,7 +27,7 @@ create table if not exists public.transport_vehicles (
   updated_at timestamptz not null default now(),
   constraint transport_vehicle_registration_unique unique (school_id, registration_number),
   constraint transport_vehicle_route_same_school foreign key (route_id, school_id)
-    references public.transport_routes(id, school_id) on delete set null
+    references public.transport_routes(id, school_id) on delete restrict
 );
 create index if not exists transport_routes_school_active_idx
   on public.transport_routes(school_id, is_active, route_name);
