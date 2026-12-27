@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: 'com.soulnova.erp',
   appName: 'SoulNova',
   webDir: 'dist',
-  bundledWebRuntime: false,
   android: {
     allowMixedContent: false,
   },
