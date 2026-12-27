@@ -7,10 +7,15 @@ type Enrollment={student_id:string;academic_year_id:string;class_id:string;secti
 type Invoice={id:string;student_id:string;invoice_number:string;title:string;amount:number;due_date:string;status:string}
 type Payment={invoice_id:string;amount:number}
 type Attendance={student_id:string;status:string;created_at:string}
+type ExamMark={student_id:string;exam_subject_id:string;marks_obtained:number|null;status:string}
+type ExamSubject={id:string;exam_id:string;class_subject_id:string;max_marks:number}
+type Exam={id:string;name:string;exam_type:string}
+type ClassSubject={id:string;subjects?:{name:string}|null}
 type Label={id:string;name:string}
 export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:string;fullName:string;role:'student'|'parent'}){
  const [students,setStudents]=useState<Student[]>([]),[enrollments,setEnrollments]=useState<Enrollment[]>([]),[invoices,setInvoices]=useState<Invoice[]>([]),[payments,setPayments]=useState<Payment[]>([]),[attendance,setAttendance]=useState<Attendance[]>([])
  const [years,setYears]=useState<Label[]>([]),[classes,setClasses]=useState<Label[]>([]),[sections,setSections]=useState<Label[]>([])
+ const [examMarks,setExamMarks]=useState<ExamMark[]>([]),[examSubjects,setExamSubjects]=useState<ExamSubject[]>([]),[exams,setExams]=useState<Exam[]>([]),[classSubjects,setClassSubjects]=useState<ClassSubject[]>([])
  const [loading,setLoading]=useState(true),[error,setError]=useState('')
  async function load(){
   if(!supabase)return
@@ -20,7 +25,7 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
   const {data:links,error:linkError}=await supabase.from('student_profile_links').select('student_id').eq('school_id',schoolId).eq('profile_id',auth.user.id).eq('relationship',role)
   if(linkError){setError(linkError.message);setLoading(false);return}
   const ids=((links??[]) as LinkRow[]).map(x=>x.student_id)
-  if(!ids.length){setStudents([]);setEnrollments([]);setInvoices([]);setPayments([]);setAttendance([]);setLoading(false);return}
+  if(!ids.length){setStudents([]);setEnrollments([]);setInvoices([]);setPayments([]);setAttendance([]);setExamMarks([]);setExamSubjects([]);setExams([]);setClassSubjects([]);setLoading(false);return}
   const [s,e,i,a,y,c,se]=await Promise.all([
    supabase.from('students').select('id,admission_number,first_name,last_name,date_of_birth,guardian_name').eq('school_id',schoolId).in('id',ids),
    supabase.from('student_enrollments').select('student_id,academic_year_id,class_id,section_id,roll_number,status').eq('school_id',schoolId).in('student_id',ids).order('enrolled_on',{ascending:false}),
@@ -35,13 +40,32 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
   const inv=(i.data??[]) as Invoice[]
   const {data:p,error:pe}=await supabase.from('fee_payments').select('invoice_id,amount').eq('school_id',schoolId).in('invoice_id',inv.map(x=>x.id))
   if(pe)setError(pe.message)
-  setStudents((s.data??[]) as Student[]);setEnrollments((e.data??[]) as Enrollment[]);setInvoices(inv);setPayments((p??[]) as Payment[]);setAttendance((a.data??[]) as Attendance[]);setYears((y.data??[]) as Label[]);setClasses((c.data??[]) as Label[]);setSections((se.data??[]) as Label[])
+  const {data:marksData,error:marksError}=await supabase.from('exam_marks').select('student_id,exam_subject_id,marks_obtained,status').eq('school_id',schoolId).in('student_id',ids)
+  const marksList=(marksData??[]) as ExamMark[]
+  const examSubjectIds=[...new Set(marksList.map(x=>x.exam_subject_id))]
+  let subjectsList:ExamSubject[]=[]
+  let examsList:Exam[]=[]
+  let classSubjectList:ClassSubject[]=[]
+  if(examSubjectIds.length){
+   const {data:es,error:ese}=await supabase.from('exam_subjects').select('id,exam_id,class_subject_id,max_marks').eq('school_id',schoolId).in('id',examSubjectIds)
+   if(ese)setError(ese.message)
+   subjectsList=(es??[]) as ExamSubject[]
+   const examIds=[...new Set(subjectsList.map(x=>x.exam_id))]
+   const csIds=[...new Set(subjectsList.map(x=>x.class_subject_id))]
+   const [ex,cs]=await Promise.all([
+    supabase.from('exams').select('id,name,exam_type').eq('school_id',schoolId).in('id',examIds),
+    supabase.from('class_subjects').select('id,subjects(name)').eq('school_id',schoolId).in('id',csIds)
+   ])
+   if(ex.error)setError(ex.error.message);else examsList=(ex.data??[]) as Exam[]
+   if(cs.error)setError(cs.error.message);else classSubjectList=(cs.data??[]) as unknown as ClassSubject[]
+  }
+  setStudents((s.data??[]) as Student[]);setEnrollments((e.data??[]) as Enrollment[]);setInvoices(inv);setPayments((p??[]) as Payment[]);setAttendance((a.data??[]) as Attendance[]);setExamMarks(marksList);setExamSubjects(subjectsList);setExams(examsList);setClassSubjects(classSubjectList);setYears((y.data??[]) as Label[]);setClasses((c.data??[]) as Label[]);setSections((se.data??[]) as Label[])
   setLoading(false)
  }
  useEffect(()=>{void load()},[schoolId,role])
  const paid:Record<string,number>={};payments.forEach(p=>paid[p.invoice_id]=(paid[p.invoice_id]||0)+Number(p.amount))
  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • {role.toUpperCase()} PORTAL</div><h1>{role==='parent'?'Family dashboard':'Student dashboard'}</h1><p>Welcome, {fullName}. Your verified linked records.</p></div><div className="admissions-actions"><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button><button className="secondary-button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={15}/> Sign out</button></div></header>
  {error&&<div className="wizard-error" role="alert">{error}</div>}
- {!loading&&students.length===0?<section className="panel admissions-panel"><h2>Student profile not linked yet</h2><p>Your account is active, but a school administrator has not linked it to a student record. Ask your school office to complete verified account linking.</p></section>:students.map(student=>{const enrol=enrollments.find(x=>x.student_id===student.id);const studentInvoices=invoices.filter(x=>x.student_id===student.id);const balance=studentInvoices.reduce((n,x)=>n+Math.max(0,Number(x.amount)-(paid[x.id]||0)),0);const records=attendance.filter(x=>x.student_id===student.id);const present=records.filter(x=>x.status==='present'||x.status==='late').length;return <section className="panel admissions-panel portal-student-card" key={student.id}><div className="panel-heading"><div><h2>{student.first_name} {student.last_name??''}</h2><p>Admission number: {student.admission_number}</p></div><span className="plan-pill">{enrol?.status??'Not enrolled'}</span></div><div className="portal-summary-grid"><div><span>Class</span><strong>{classes.find(x=>x.id===enrol?.class_id)?.name??'—'}{enrol?.section_id?' • '+(sections.find(x=>x.id===enrol.section_id)?.name??''):''}</strong></div><div><span>Academic year</span><strong>{years.find(x=>x.id===enrol?.academic_year_id)?.name??'—'}</strong></div><div><span>Roll number</span><strong>{enrol?.roll_number??'—'}</strong></div><div><span>Outstanding fees</span><strong>₹{balance.toLocaleString('en-IN')}</strong></div><div><span>Attendance entries</span><strong>{records.length}</strong></div><div><span>Present / late</span><strong>{present}</strong></div></div><div className="portal-section"><h3><WalletCards size={16}/> Fee invoices</h3><div className="table-scroll"><table><thead><tr><th>INVOICE</th><th>DESCRIPTION</th><th>DUE DATE</th><th>AMOUNT</th><th>PAID</th><th>STATUS</th></tr></thead><tbody>{studentInvoices.map(i=><tr key={i.id}><td>{i.invoice_number}</td><td>{i.title}</td><td>{new Date(i.due_date+'T00:00:00').toLocaleDateString('en-IN')}</td><td>₹{Number(i.amount).toLocaleString('en-IN')}</td><td>₹{(paid[i.id]||0).toLocaleString('en-IN')}</td><td>{i.status}</td></tr>)}</tbody></table>{studentInvoices.length===0&&<div className="empty-state">No fee invoices available.</div>}</div></div><div className="portal-section"><h3><CalendarCheck size={16}/> Recent attendance</h3><div className="portal-attendance-list">{records.slice(0,8).map((r,i)=><div key={i}><span>{new Date(r.created_at).toLocaleDateString('en-IN')}</span><strong>{r.status.replace('_',' ')}</strong></div>)}{records.length===0&&<p>No attendance records available.</p>}</div></div></section>})}
+ {!loading&&students.length===0?<section className="panel admissions-panel"><h2>Student profile not linked yet</h2><p>Your account is active, but a school administrator has not linked it to a student record. Ask your school office to complete verified account linking.</p></section>:students.map(student=>{const enrol=enrollments.find(x=>x.student_id===student.id);const studentInvoices=invoices.filter(x=>x.student_id===student.id);const balance=studentInvoices.reduce((n,x)=>n+Math.max(0,Number(x.amount)-(paid[x.id]||0)),0);const records=attendance.filter(x=>x.student_id===student.id);const present=records.filter(x=>x.status==='present'||x.status==='late').length;return <section className="panel admissions-panel portal-student-card" key={student.id}><div className="panel-heading"><div><h2>{student.first_name} {student.last_name??''}</h2><p>Admission number: {student.admission_number}</p></div><span className="plan-pill">{enrol?.status??'Not enrolled'}</span></div><div className="portal-summary-grid"><div><span>Class</span><strong>{classes.find(x=>x.id===enrol?.class_id)?.name??'—'}{enrol?.section_id?' • '+(sections.find(x=>x.id===enrol.section_id)?.name??''):''}</strong></div><div><span>Academic year</span><strong>{years.find(x=>x.id===enrol?.academic_year_id)?.name??'—'}</strong></div><div><span>Roll number</span><strong>{enrol?.roll_number??'—'}</strong></div><div><span>Outstanding fees</span><strong>₹{balance.toLocaleString('en-IN')}</strong></div><div><span>Attendance entries</span><strong>{records.length}</strong></div><div><span>Present / late</span><strong>{present}</strong></div></div><div className="portal-section"><h3><WalletCards size={16}/> Fee invoices</h3><div className="table-scroll"><table><thead><tr><th>INVOICE</th><th>DESCRIPTION</th><th>DUE DATE</th><th>AMOUNT</th><th>PAID</th><th>STATUS</th></tr></thead><tbody>{studentInvoices.map(i=><tr key={i.id}><td>{i.invoice_number}</td><td>{i.title}</td><td>{new Date(i.due_date+'T00:00:00').toLocaleDateString('en-IN')}</td><td>₹{Number(i.amount).toLocaleString('en-IN')}</td><td>₹{(paid[i.id]||0).toLocaleString('en-IN')}</td><td>{i.status}</td></tr>)}</tbody></table>{studentInvoices.length===0&&<div className="empty-state">No fee invoices available.</div>}</div></div><div className="portal-section"><h3>Exam results</h3><div className="table-scroll"><table><thead><tr><th>EXAM</th><th>SUBJECT</th><th>MARKS</th><th>MAXIMUM</th><th>STATUS</th></tr></thead><tbody>{examMarks.filter(m=>m.student_id===student.id).map(m=>{const es=examSubjects.find(x=>x.id===m.exam_subject_id);const ex=exams.find(x=>x.id===es?.exam_id);const cs=classSubjects.find(x=>x.id===es?.class_subject_id);return <tr key={m.exam_subject_id}><td>{ex?.name??'Exam'}</td><td>{cs?.subjects?.name??'Subject'}</td><td>{m.marks_obtained??'—'}</td><td>{es?.max_marks??'—'}</td><td>{m.status}</td></tr>})}</tbody></table>{examMarks.filter(m=>m.student_id===student.id).length===0&&<div className="empty-state">No published exam results available.</div>}</div></div><div className="portal-section"><h3><CalendarCheck size={16}/> Recent attendance</h3><div className="portal-attendance-list">{records.slice(0,8).map((r,i)=><div key={i}><span>{new Date(r.created_at).toLocaleDateString('en-IN')}</span><strong>{r.status.replace('_',' ')}</strong></div>)}{records.length===0&&<p>No attendance records available.</p>}</div></div></section>})}
  {loading&&<div className="empty-state">Loading your school records…</div>}<footer className="footer"><span>© 2026 SoulNova Technologies</span><span>Student and family portal</span></footer></main>
 }
