@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import {
-  Activity, Bell, BookOpen, Bus, CalendarDays, ChevronDown, ChevronLeft,
+  Bell, BookOpen, Bus, CalendarDays, ChevronDown, ChevronLeft,
   ChevronRight, CircleHelp, CreditCard, GraduationCap, LayoutDashboard,
   LifeBuoy, Menu, MoreHorizontal, Search, Settings, ShieldCheck, School,
-  Users, Wallet, X, TrendingUp, ArrowUpRight, ArrowDownRight, Plus,
+  Users, Wallet, X, ArrowUpRight, ArrowDownRight, Plus,
   Building2, FileText, UserRound, SlidersHorizontal
 } from 'lucide-react'
 
