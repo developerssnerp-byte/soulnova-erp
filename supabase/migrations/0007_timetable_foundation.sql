@@ -24,8 +24,8 @@ create table if not exists public.timetable_entries (
     references public.classes(id, school_id) on delete restrict,
   constraint timetable_section_same_class foreign key (section_id, class_id, school_id)
     references public.sections(id, class_id, school_id) on delete restrict,
-  constraint timetable_subject_same_school foreign key (class_subject_id, school_id)
-    references public.class_subjects(id, school_id) on delete restrict,
+  constraint timetable_subject_same_class foreign key (class_subject_id, class_id, school_id)
+    references public.class_subjects(id, class_id, school_id) on delete restrict,
   constraint timetable_slot_unique unique nulls not distinct
     (school_id, class_id, section_id, day_of_week, starts_at)
 );
