@@ -48,3 +48,20 @@
 .wizard-error{margin:12px 0 0;padding:10px 12px;border:1px solid #f3cbd0;border-radius:8px;background:#fff5f6;color:#b33c4c;font-size:11px;line-height:1.5}
 .spin{animation:soulnova-spin 1s linear infinite}
 @keyframes soulnova-spin{to{transform:rotate(360deg)}}
+
+
+/* School admissions workspace */
+.admissions-shell{min-height:100vh;max-width:1500px;margin:0 auto;padding:36px;background:#f7f9fc}
+.admissions-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+.admissions-header h1{font:800 28px 'Plus Jakarta Sans',sans-serif;color:#14213d;margin:7px 0}
+.admissions-header p{font-size:12px;color:#8290a5;margin:0}
+.admissions-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.admissions-metrics .metric-card{display:flex;flex-direction:column;gap:12px;text-transform:capitalize}
+.admissions-metrics .metric-card strong{font:700 25px 'Plus Jakarta Sans';color:#17243b}
+.admissions-panel{padding:20px}
+.admissions-actions{display:flex;gap:8px}
+.admission-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 0;margin-top:14px;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5}
+.admission-form .wizard-field input,.admission-form .wizard-field select{height:40px}
+.admission-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px}
+.admissions-panel td select{border:1px solid #e2e8f0;border-radius:6px;padding:6px;background:#fff;color:#43526a;font-size:10px}
+@media(max-width:700px){.admissions-shell{padding:20px 13px}.admissions-header{align-items:flex-start}.admissions-header h1{font-size:23px}.admissions-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admissions-actions{flex-direction:column}.admissions-actions button{font-size:9px}.admission-form{grid-template-columns:1fr}.admission-form-actions{grid-column:auto}}
