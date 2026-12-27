@@ -47,6 +47,12 @@ create index if not exists fee_payments_invoice_idx
 alter table public.fee_invoices enable row level security;
 alter table public.fee_payments enable row level security;
 
+create policy academic_years_accountant_read on public.academic_years
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() = 'accountant'
+);
+
 create policy fee_invoices_read on public.fee_invoices
 for select to authenticated using (
   school_id = public.current_soul_school()
