@@ -41,6 +41,7 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
   const {data:p,error:pe}=await supabase.from('fee_payments').select('invoice_id,amount').eq('school_id',schoolId).in('invoice_id',inv.map(x=>x.id))
   if(pe)setError(pe.message)
   const {data:marksData,error:marksError}=await supabase.from('exam_marks').select('student_id,exam_subject_id,marks_obtained,status').eq('school_id',schoolId).in('student_id',ids)
+  if(marksError)setError(marksError.message)
   const marksList=(marksData??[]) as ExamMark[]
   const examSubjectIds=[...new Set(marksList.map(x=>x.exam_subject_id))]
   let subjectsList:ExamSubject[]=[]
