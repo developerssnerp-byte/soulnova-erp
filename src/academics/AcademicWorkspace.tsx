@@ -39,7 +39,7 @@ export default function AcademicWorkspace({schoolId,fullName}:Props){
  async function setCurrent(id:string){
   if(!supabase)return
   setError('');setNotice('')
-  const {error:updateError}=await supabase.from('academic_years').update({is_current:true}).eq('id',id).eq('school_id',schoolId)
+  const {error:updateError}=await supabase.rpc('set_current_academic_year',{p_academic_year_id:id})
   if(updateError)setError(updateError.message)
   else{setNotice('Current academic year updated.');await load()}
  }
