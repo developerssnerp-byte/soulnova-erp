@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 
 type Props = { onClose: () => void }
@@ -34,7 +34,7 @@ export default function SchoolRegistrationWizard({ onClose }: Props) {
     4: [],
     5: ['plan', 'startDate', 'endDate', 'studentLimit', 'adminName', 'adminEmail', 'adminPhone'],
   }
-  const missing = useMemo(() => requiredByStep[step].filter(key => !form[key]?.trim()), [step, form])
+  const missing = requiredByStep[step].filter(key => !form[key]?.trim())
   const toggleModule = (name: string) => setSelectedModules(current =>
     current.includes(name) ? current.filter(item => item !== name) : [...current, name])
   const field = (label: string, key: string, placeholder = '', type = 'text') => (
