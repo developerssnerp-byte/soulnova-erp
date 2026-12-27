@@ -192,3 +192,33 @@ for select to authenticated using (
       and e.class_id = class_subjects.class_id
   )
 );
+
+
+-- Teachers may read only students and enrolments in classes where they are assigned.
+drop policy if exists enrollments_school_read on public.student_enrollments;
+create policy enrollments_school_read on public.student_enrollments
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and (
+    public.current_soul_role() in ('school_admin','principal','accountant')
+    or (public.current_soul_role() = 'teacher' and exists (
+      select 1 from public.class_subjects cs
+      where cs.school_id = student_enrollments.school_id
+        and cs.class_id = student_enrollments.class_id
+        and cs.teacher_id = auth.uid()
+    ))
+  )
+);
+
+create policy students_teacher_assigned_read on public.students
+for select to authenticated using (
+  school_id = public.current_soul_school()
+  and public.current_soul_role() = 'teacher'
+  and exists (
+    select 1 from public.student_enrollments e
+    join public.class_subjects cs
+      on cs.class_id = e.class_id and cs.school_id = e.school_id
+    where e.student_id = students.id and e.school_id = students.school_id
+      and cs.teacher_id = auth.uid()
+  )
+);
