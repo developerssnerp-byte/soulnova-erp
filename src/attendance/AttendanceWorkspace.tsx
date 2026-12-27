@@ -5,6 +5,7 @@ type Option={id:string;name:string}
 type Student={id:string;first_name:string;last_name:string|null;admission_number:string}
 type Enrollment={student_id:string}
 type Mark={student_id:string;status:'present'|'absent'|'late'|'excused'|'half_day'}
+type AttendanceRow={student_id:string;status:Mark['status']}
 export default function AttendanceWorkspace({schoolId,fullName}:{schoolId:string;fullName:string}){
  const [years,setYears]=useState<Option[]>([]),[classes,setClasses]=useState<Option[]>([]),[sections,setSections]=useState<Option[]>([]),[students,setStudents]=useState<Student[]>([])
  const [year,setYear]=useState(''),[classId,setClassId]=useState(''),[sectionId,setSectionId]=useState(''),[date,setDate]=useState(new Date().toISOString().slice(0,10))
@@ -28,7 +29,7 @@ export default function AttendanceWorkspace({schoolId,fullName}:{schoolId:string
   sessionQuery=sectionId?sessionQuery.eq('section_id',sectionId):sessionQuery.is('section_id',null)
   const {data:session,error:sessionError}=await sessionQuery.maybeSingle()
   if(sessionError){setError(sessionError.message);setLoading(false);return}
-  if(session){const {data:records,error:recordError}=await supabase.from('attendance_records').select('student_id,status').eq('school_id',schoolId).eq('session_id',session.id);if(recordError)setError(recordError.message);else{const next:Record<string,Mark['status']>={};(records??[]).forEach((r:any)=>{next[r.student_id]=r.status});list.forEach(s=>{if(!next[s.id])next[s.id]='present'});setMarks(next)}}else{const next:Record<string,Mark['status']>={};list.forEach(s=>next[s.id]='present');setMarks(next)}
+  if(session){const {data:records,error:recordError}=await supabase.from('attendance_records').select('student_id,status').eq('school_id',schoolId).eq('session_id',session.id);if(recordError)setError(recordError.message);else{const next:Record<string,Mark['status']>={};((records??[]) as AttendanceRow[]).forEach((r)=>{next[r.student_id]=r.status});list.forEach(s=>{if(!next[s.id])next[s.id]='present'});setMarks(next)}}else{const next:Record<string,Mark['status']>={};list.forEach(s=>next[s.id]='present');setMarks(next)}
   setLoading(false)
  },[schoolId,year,classId,sectionId,date])
  async function save(){
