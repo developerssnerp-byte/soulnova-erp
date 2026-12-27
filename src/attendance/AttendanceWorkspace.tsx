@@ -18,15 +18,26 @@ export default function AttendanceWorkspace({schoolId,fullName,teacherOnly=false
  const load=useCallback(async()=>{
   if(!supabase||!year||!classId)return
   setLoading(true);setError('');setNotice('')
-  let enrollmentQuery=supabase.from('student_enrollments').select('student_id').eq('school_id',schoolId).eq('academic_year_id',year).eq('class_id',classId).eq('status','enrolled')
-  if(sectionId)enrollmentQuery=enrollmentQuery.eq('section_id',sectionId)
-  const {data:enrollments,error:e1}=await enrollmentQuery
-  if(e1){setError(e1.message);setLoading(false);return}
-  const ids=((enrollments??[]) as Enrollment[]).map(x=>x.student_id)
-  if(!ids.length){setStudents([]);setMarks({});setLoading(false);return}
-  const {data:s,error:e2}=await supabase.from('students').select('id,first_name,last_name,admission_number').eq('school_id',schoolId).in('id',ids).order('first_name')
-  if(e2){setError(e2.message);setLoading(false);return}
-  const list=(s??[]) as Student[];setStudents(list)
+  let list:Student[]=[]
+  if(teacherOnly){
+   let roster=supabase.from('teacher_student_roster').select('id,admission_number,first_name,last_name').eq('school_id',schoolId).eq('academic_year_id',year).eq('class_id',classId).eq('enrollment_status','enrolled')
+   if(sectionId)roster=roster.eq('section_id',sectionId)
+   const {data,error:e1}=await roster.order('first_name')
+   if(e1){setError(e1.message);setLoading(false);return}
+   list=(data??[]) as Student[]
+  }else{
+   let enrollmentQuery=supabase.from('student_enrollments').select('student_id').eq('school_id',schoolId).eq('academic_year_id',year).eq('class_id',classId).eq('status','enrolled')
+   if(sectionId)enrollmentQuery=enrollmentQuery.eq('section_id',sectionId)
+   const {data:enrollments,error:e1}=await enrollmentQuery
+   if(e1){setError(e1.message);setLoading(false);return}
+   const ids=((enrollments??[]) as Enrollment[]).map(x=>x.student_id)
+   if(!ids.length){setStudents([]);setMarks({});setLoading(false);return}
+   const {data:s,error:e2}=await supabase.from('students').select('id,first_name,last_name,admission_number').eq('school_id',schoolId).in('id',ids).order('first_name')
+   if(e2){setError(e2.message);setLoading(false);return}
+   list=(s??[]) as Student[]
+  }
+  if(!list.length){setStudents([]);setMarks({});setLoading(false);return}
+  setStudents(list)
   let sessionQuery=supabase.from('attendance_sessions').select('id').eq('school_id',schoolId).eq('academic_year_id',year).eq('class_id',classId).eq('attendance_date',date).eq('period_label','Full day')
   sessionQuery=sectionId?sessionQuery.eq('section_id',sectionId):sessionQuery.is('section_id',null)
   const {data:session,error:sessionError}=await sessionQuery.maybeSingle()
