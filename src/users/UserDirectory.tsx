@@ -1,21 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search, Users, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import UserProvisioningForm from './UserProvisioningForm'
 
 type Profile = { id: string; full_name: string; role: string; account_status: string; school_id: string | null; phone: string | null; created_at: string }
 const roleLabels: Record<string, string> = { super_admin:'Super Admin', school_admin:'School Admin', principal:'Principal', accountant:'Accountant', hr_manager:'HR Manager', teacher:'Teacher', student:'Student', parent:'Parent', librarian:'Librarian', transport_manager:'Transport Manager' }
 
-export default function UserDirectory() {
+type Props={schoolId?:string|null;actorRole?:string;superAdmin?:boolean}
+export default function UserDirectory({schoolId=null,actorRole='super_admin',superAdmin=true}:Props) {
   const [profiles,setProfiles]=useState<Profile[]>([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [query,setQuery]=useState('')
   const [role,setRole]=useState('all')
   const [status,setStatus]=useState('all')
+  const [showInvite,setShowInvite]=useState(false)
+  const [notice,setNotice]=useState('')
   async function loadProfiles() {
     if(!supabase){setError('Supabase is not configured.');setLoading(false);return}
     setLoading(true);setError('')
-    const {data,error:requestError}=await supabase.from('profiles').select('id, full_name, role, account_status, school_id, phone, created_at').order('created_at',{ascending:false}).limit(500)
+    let request=supabase.from('profiles').select('id, full_name, role, account_status, school_id, phone, created_at').order('created_at',{ascending:false}).limit(500)
+    if(schoolId)request=request.eq('school_id',schoolId)
+    const {data,error:requestError}=await request
     if(requestError){setError(requestError.message);setProfiles([])}else{setProfiles((data??[]) as Profile[])}
     setLoading(false)
   }
@@ -28,7 +34,8 @@ export default function UserDirectory() {
   const activeCount=profiles.filter(p=>p.account_status==='active').length
   const pendingCount=profiles.filter(p=>p.account_status==='invitation_pending').length
   return <section className="directory-page">
-    <div className="directory-heading"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM ACCESS</div><h1>Users &amp; Roles</h1><p>Review accounts and role assignments across SoulNova.</p></div><button className="secondary-button" onClick={()=>void loadProfiles()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+    <div className="directory-heading"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM ACCESS</div><h1>Users &amp; Roles</h1><p>Review accounts and role assignments across SoulNova.</p></div><div className="admissions-actions">{(superAdmin||actorRole==="school_admin"||actorRole==="principal")&&<button className="primary-button" onClick={()=>setShowInvite(v=>!v)}><Users size={15}/> Invite user</button>}<button className="secondary-button" onClick={()=>void loadProfiles()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div></div>
+    {notice&&<div className="academic-notice" role="status">{notice}</div>}{showInvite&&<div className="panel directory-panel"><UserProvisioningForm schoolId={schoolId} actorRole={actorRole} superAdmin={superAdmin} onCancel={()=>setShowInvite(false)} onCreated={()=>{setShowInvite(false);setNotice("Invitation sent successfully.");void loadProfiles()}}/></div>}
     <div className="directory-metrics">
       <article className="metric-card"><div className="metric-top"><span>Total accounts</span><div className="metric-icon"><Users size={18}/></div></div><div className="metric-value">{profiles.length}</div><div className="metric-foot">Loaded account profiles</div></article>
       <article className="metric-card"><div className="metric-top"><span>Active accounts</span><div className="metric-icon"><ShieldCheck size={18}/></div></div><div className="metric-value">{activeCount}</div><div className="metric-foot">Currently active</div></article>
@@ -45,6 +52,6 @@ export default function UserDirectory() {
       </tbody></table>{filtered.length===0&&!error&&<div className="empty-state">No accounts match these filters.</div>}</div>}
       <div className="table-bottom"><span>Showing <strong>{filtered.length}</strong> of <strong>{profiles.length}</strong> loaded accounts</span><span>Maximum 500 records per refresh</span></div>
     </div>
-    <p className="directory-note">Read-only release. Account creation and role changes require trusted server-side workflows and audit logging.</p>
+    <p className="directory-note">Role changes remain protected. New accounts are invited through the audited server-side provisioning workflow.</p>
   </section>
 }
