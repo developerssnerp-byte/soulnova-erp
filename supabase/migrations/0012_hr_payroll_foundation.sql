@@ -112,3 +112,21 @@ with check (school_id = public.current_soul_school()
   and public.current_soul_role() in ('school_admin','principal','hr_manager'));
 
 grant select, insert, update, delete on public.staff_salary_profiles, public.payroll_runs, public.payroll_entries to authenticated;
+
+
+create or replace function public.validate_salary_profile_staff_role()
+returns trigger language plpgsql set search_path = '' as $$
+declare staff_role text;
+begin
+  select role into staff_role from public.profiles
+  where id = new.profile_id and school_id = new.school_id;
+  if staff_role is null or staff_role not in
+    ('school_admin','principal','accountant','hr_manager','teacher','librarian','transport_manager') then
+    raise exception 'Only school staff profiles can have salary records';
+  end if;
+  return new;
+end;
+$$;
+create trigger salary_profile_staff_role_guard
+before insert or update on public.staff_salary_profiles
+for each row execute function public.validate_salary_profile_staff_role();
