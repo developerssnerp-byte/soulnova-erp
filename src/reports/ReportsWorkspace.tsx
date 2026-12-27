@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from 'react'
-import {Download,RefreshCw,ChartNoAxesCombined} from 'lucide-react'
+import {Download,RefreshCw,BarChart3} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 type Invoice={invoice_number:string;title:string;amount:number;due_date:string;status:string}
 export default function ReportsWorkspace({schoolId,fullName}:{schoolId:string;fullName:string}){
