@@ -30,11 +30,8 @@ export default function TeacherExamMarks({schoolId}:{schoolId:string}){
   if(!supabase)return;setSelected(id);setStudents([]);setMarks({});setError('');setNotice('')
   const subject=subjects.find(x=>x.id===id),assignment=assignments.find(x=>x.id===subject?.class_subject_id),exam=exams.find(x=>x.id===subject?.exam_id)
   if(!subject||!assignment||!exam)return
-  const {data:e,error:ee}=await supabase.from('student_enrollments').select('student_id').eq('school_id',schoolId).eq('academic_year_id',exam.academic_year_id).eq('class_id',assignment.class_id).eq('status','enrolled')
-  if(ee){setError(ee.message);return}
-  const ids=(e??[]).map(x=>x.student_id);if(!ids.length)return
   const [s,m]=await Promise.all([
-   supabase.from('students').select('id,admission_number,first_name,last_name').eq('school_id',schoolId).in('id',ids).order('first_name'),
+   supabase.from('teacher_student_roster').select('id,admission_number,first_name,last_name').eq('school_id',schoolId).eq('academic_year_id',exam.academic_year_id).eq('class_id',assignment.class_id).eq('enrollment_status','enrolled').order('first_name'),
    supabase.from('exam_marks').select('student_id,marks_obtained,status').eq('school_id',schoolId).eq('exam_subject_id',id)
   ])
   if(s.error){setError(s.error.message);return}if(m.error){setError(m.error.message);return}
