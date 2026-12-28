@@ -41,11 +41,51 @@ Deno.serve(async (request) => {
   if (action === 'list_published_report_cards') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
-    const { data, error } = await admin.from('published_student_report_cards')
-      .select('student_id,admission_number,first_name,last_name,exam_id,exam_name,academic_year_id,subject_count,marks_obtained,maximum_marks,percentage,subjects_passed,result')
-      .eq('school_id', schoolId).order('exam_name').limit(250)
-    if (error) return json({ error: 'Could not load published report cards: ' + error.message }, 500)
-    return json({ success: true, report_cards: data ?? [] })
+    const { data: marks, error: marksError } = await admin.from('exam_marks')
+      .select('student_id,exam_subject_id,marks_obtained').eq('school_id', schoolId).limit(20000)
+    if (marksError) return json({ error: 'Could not load exam marks: ' + marksError.message }, 500)
+    const subjectIds = [...new Set((marks ?? []).map(row => row.exam_subject_id))]
+    const studentIds = [...new Set((marks ?? []).map(row => row.student_id))]
+    if (!subjectIds.length || !studentIds.length) return json({ success: true, report_cards: [] })
+    const [subjectsResult, studentsResult] = await Promise.all([
+      admin.from('exam_subjects').select('id,exam_id,max_marks,passing_marks').eq('school_id', schoolId).in('id', subjectIds),
+      admin.from('students').select('id,admission_number,first_name,last_name').eq('school_id', schoolId).in('id', studentIds),
+    ])
+    const failed = [subjectsResult, studentsResult].find(result => result.error)
+    if (failed?.error) return json({ error: 'Could not load report card details: ' + failed.error.message }, 500)
+    const subjects = new Map((subjectsResult.data ?? []).map(row => [row.id, row]))
+    const examIds = [...new Set((subjectsResult.data ?? []).map(row => row.exam_id))]
+    const { data: exams, error: examsError } = examIds.length
+      ? await admin.from('exams').select('id,name,academic_year_id,status').eq('school_id', schoolId).in('id', examIds).eq('status', 'published')
+      : { data: [], error: null }
+    if (examsError) return json({ error: 'Could not load published exams: ' + examsError.message }, 500)
+    const examMap = new Map((exams ?? []).map(row => [row.id, row]))
+    const studentMap = new Map((studentsResult.data ?? []).map(row => [row.id, row]))
+    const grouped = new Map<string, { student_id: string; exam_id: string; subject_count: number; marks_obtained: number; maximum_marks: number; subjects_passed: number }>()
+    for (const mark of marks ?? []) {
+      const subject = subjects.get(mark.exam_subject_id)
+      if (!subject || !examMap.has(subject.exam_id)) continue
+      const key = mark.student_id + ':' + subject.exam_id
+      const group = grouped.get(key) ?? { student_id: mark.student_id, exam_id: subject.exam_id, subject_count: 0, marks_obtained: 0, maximum_marks: 0, subjects_passed: 0 }
+      const obtained = Number(mark.marks_obtained ?? 0)
+      group.subject_count += 1
+      group.marks_obtained += obtained
+      group.maximum_marks += Number(subject.max_marks)
+      if (obtained >= Number(subject.passing_marks)) group.subjects_passed += 1
+      grouped.set(key, group)
+    }
+    const reportCards = [...grouped.values()].map(group => {
+      const student = studentMap.get(group.student_id)
+      const exam = examMap.get(group.exam_id)
+      const percentage = group.maximum_marks ? Math.round((group.marks_obtained / group.maximum_marks) * 10000) / 100 : 0
+      return {
+        ...group, admission_number: student?.admission_number ?? '',
+        first_name: student?.first_name ?? '', last_name: student?.last_name ?? null,
+        exam_name: exam?.name ?? '', academic_year_id: exam?.academic_year_id ?? null,
+        percentage, result: group.subjects_passed === group.subject_count ? 'Pass' : 'Needs improvement',
+      }
+    }).sort((a, b) => a.exam_name.localeCompare(b.exam_name)).slice(0, 250)
+    return json({ success: true, report_cards: reportCards })
   }
 
   if (action === 'list_school_fee_ledger') {
