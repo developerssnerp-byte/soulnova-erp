@@ -72,6 +72,16 @@ Deno.serve(async request => {
     return json({success:true,settings:data})
   }
 
+  if(action==='get_configuration'){
+    if(!schoolValid||!canManage(schoolId))return json({error:'You cannot view WhatsApp settings for this school.'},403)
+    const [{data:settings,error:settingsError},{data:templates,error:templatesError}]=await Promise.all([
+      admin.from('whatsapp_school_settings').select('school_id,phone_number_id,business_account_id,enabled').eq('school_id',schoolId).maybeSingle(),
+      admin.from('whatsapp_message_templates').select('id,event_key,template_name,language_code,approved,active').eq('school_id',schoolId).order('event_key'),
+    ])
+    if(settingsError||templatesError)return json({error:'Could not load WhatsApp configuration.'},500)
+    return json({success:true,settings:settings??null,templates:templates??[]})
+  }
+
   if(action==='save_template'){
     if(!schoolValid||!canManage(schoolId))return json({error:'You cannot manage WhatsApp templates for this school.'},403)
     const eventKey=typeof body.event_key==='string'?body.event_key:''
@@ -84,6 +94,13 @@ Deno.serve(async request => {
     const {error:auditError}=await admin.from('audit_logs').insert({school_id:schoolId,actor_user_id:actor.id,action:'whatsapp_template_updated',entity_type:'whatsapp_message_template',entity_id:data.id,details:{event_key:eventKey,template_name:name,approved,active:data.active}})
     if(auditError)return json({error:'Template saved, but audit logging failed.'},500)
     return json({success:true,template:data})
+  }
+
+  if(action==='get_parent_consent'){
+    if(actor.role!=='parent'||!schoolValid||actor.school_id!==schoolId)return json({error:'Only a parent can view their own notification preferences.'},403)
+    const {data,error}=await admin.from('whatsapp_parent_consents').select('consent_status,phone_e164,phone_verified_at,consent_updated_at').eq('school_id',schoolId).eq('profile_id',actor.id).maybeSingle()
+    if(error)return json({error:'Could not load WhatsApp preferences.'},500)
+    return json({success:true,consent:data?{...data,phone_e164:'••••'+data.phone_e164.slice(-4)}:null})
   }
 
   if(action==='set_parent_consent'){
