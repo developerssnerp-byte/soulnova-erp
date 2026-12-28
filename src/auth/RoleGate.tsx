@@ -11,6 +11,7 @@ import App from '../App'
 import TeacherWorkspace from '../teachers/TeacherWorkspace'
 import StudentParentPortal from '../portals/StudentParentPortal'
 import PasswordRecovery from './PasswordRecovery'
+import FirstLoginSetup from './FirstLoginSetup'
 
 type Profile = { role: string; account_status: string; school_id: string | null; full_name: string | null }
 const workspaces = [
@@ -120,7 +121,8 @@ export default function RoleGate() {
       </section>
     </main>
   )
-  if(!profile||profile.account_status!=='active')return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><ShieldCheck size={24}/></div><h1>Account access unavailable</h1><p className="auth-description">{error||'Your profile is missing, inactive, or not provisioned.'}</p><button className="auth-submit" onClick={()=>void supabase?.auth.signOut()}>Sign out</button></section></main>
+  if(profile?.account_status==='invitation_pending')return <FirstLoginSetup onComplete={()=>{window.location.reload()}} />
+    if(!profile||profile.account_status!=='active')return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><ShieldCheck size={24}/></div><h1>Account access unavailable</h1><p className="auth-description">{error||'Your profile is missing, inactive, or not provisioned.'}</p><button className="auth-submit" onClick={()=>void supabase?.auth.signOut()}>Sign out</button></section></main>
   if(profile.role!=='super_admin'&&profile.role!==selectedWorkspace){
     const assigned=workspaces.find(w=>w.role===profile.role)?.label??profile.role
     const requested=workspaces.find(w=>w.role===selectedWorkspace)?.label??selectedWorkspace
