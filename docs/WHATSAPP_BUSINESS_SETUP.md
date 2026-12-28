@@ -16,9 +16,11 @@ Store non-secret identifiers in a school-scoped integration record:
 - `waba_id` (WhatsApp Business Account ID)
 - `business_name`
 - `connection_status`, `verified_at`, `last_tested_at`
-- `created_by`, `updated_by`, timestamps
+- `created_by`, timestamps
 
-Keep the Meta access token, app secret and webhook verify token exclusively in Supabase Edge Function secrets or an approved server-side secret store. Never put them in Vite environment variables, browser storage, client responses, logs, source control or this settings table. If schools require separate credentials, use a server-side secret reference keyed to the school, not a plaintext token column.
+The staged `0018_whatsapp_business_foundation.sql` migration adds school-scoped integration metadata, approved-template mappings, verified parent consent, an idempotent transactional outbox, and webhook-event deduplication. Integration credentials are represented only as ciphertext (`credentials_ciphertext`); the intended Edge Function implementation must encrypt/decrypt with AES-256-GCM using a 32-byte key held only in the `WHATSAPP_ENCRYPTION_KEY` Edge Function secret. No plaintext credential field is created. The migration is committed to the feature branch but is not deployed to the live database.
+
+Keep the Meta access token, app secret and webhook verify token out of browser code, Vite environment variables, client responses, logs and source control. For per-school credentials, encrypt the credential bundle server-side with AES-256-GCM; keep the 32-byte encryption key only in Supabase Edge Function secrets and persist ciphertext only. Never return ciphertext or plaintext credentials to clients.
 
 ## Admin setup flow
 
@@ -64,3 +66,7 @@ A phone number alone is not sufficient to activate the Cloud API. Production del
 ## Rollout gates
 
 Do not enable production sends until database migrations are reconciled with the live Supabase migration history, tenant/RLS tests pass, the school's sender is verified, templates are approved, and an authorised school administrator completes the test.
+
+## Current implementation boundary
+
+The database foundation is staged in migration `0018_whatsapp_business_foundation.sql`. It includes an attendance trigger that queues one absence alert per linked parent only when the school integration is connected, the school's absence template is approved/enabled, and the parent has both recorded consent and a verified E.164 number. Reverting an absent record to a non-absent status cancels an unsent queued alert. The server-side credential-management endpoint, sender/worker, webhook endpoint, consent verification workflow, exam-result publish hook and timetable reminder scheduler are still implementation tasks. No WhatsApp messages are sent by this migration alone.
