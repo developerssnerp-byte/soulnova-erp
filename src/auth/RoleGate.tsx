@@ -10,6 +10,7 @@ import SchoolWorkspace from '../schools/SchoolWorkspace'
 import App from '../App'
 import TeacherWorkspace from '../teachers/TeacherWorkspace'
 import StudentParentPortal from '../portals/StudentParentPortal'
+import PasswordRecovery from './PasswordRecovery'
 
 type Profile = { role: string; account_status: string; school_id: string | null; full_name: string | null }
 const workspaces = [
@@ -35,12 +36,14 @@ export default function RoleGate() {
   const [showLogin,setShowLogin]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
+  const [passwordMode,setPasswordMode]=useState<'request'|'update'|null>(null)
 
   useEffect(()=>{
     if(!supabase){setChecking(false);return}
     let mounted=true
     supabase.auth.getSession().then(({data})=>{if(mounted)setSession(data.session)})
-    const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{if(mounted)setSession(next)})
+    const {data:listener}=supabase.auth.onAuthStateChange((event,next)=>{if(mounted){setSession(next);if(event==='PASSWORD_RECOVERY')setPasswordMode('update')}})
+    if(new URLSearchParams(window.location.search).get('password')==='update')setPasswordMode('update')
     return ()=>{mounted=false;listener.subscription.unsubscribe()}
   },[])
 
@@ -69,6 +72,7 @@ export default function RoleGate() {
 
   if(!isSupabaseConfigured||!supabase)return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><LockKeyhole size={24}/></div><p className="auth-eyebrow">SOULNOVA SECURITY</p><h1>Connect your Supabase project</h1><p className="auth-description">Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to sign in.</p></section></main>
   if(checking)return <main className="auth-screen"><section className="auth-card auth-loading"><div className="auth-symbol"><ShieldCheck size={24}/></div><h1>Verifying access</h1><p className="auth-description">Checking your active role and school assignment…</p></section></main>
+  if(passwordMode==='update')return <PasswordRecovery mode="update" />
   if(!session)return (
     <main className="auth-screen auth-workspace-screen">
       <section className="auth-workspace-shell">
@@ -102,14 +106,15 @@ export default function RoleGate() {
             <h1>{workspaces.find(w=>w.role===selectedWorkspace)?.label} login</h1>
             <p>Sign in with the account assigned to this workspace.</p>
           </div>
-          <form onSubmit={signIn} className="auth-form auth-workspace-form">
+          {passwordMode==='request' ? <PasswordRecovery mode="request" onBack={()=>{setPasswordMode(null);setError('')}} /> : <form onSubmit={signIn} className="auth-form auth-workspace-form">
             <div className="auth-selected-label">Workspace: <strong>{workspaces.find(w=>w.role===selectedWorkspace)?.label}</strong></div>
             <label>Email address<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
             <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+            <button type="button" className="auth-text-button auth-forgot" onClick={()=>{setPasswordMode('request');setError('')}}>Forgot password?</button>
             {error&&<p className="auth-error">{error}</p>}
             <button className="auth-submit" disabled={busy}>{busy?'Signing in…': 'Sign in securely'} <ArrowRight size={17}/></button>
             <p className="auth-workspace-note">Workspace selection does not grant permissions. Your account role and school access are verified after sign-in. Only an active Super Admin can access all workspaces.</p>
-          </form>
+          </form>}
         </>}
       </section>
     </main>
