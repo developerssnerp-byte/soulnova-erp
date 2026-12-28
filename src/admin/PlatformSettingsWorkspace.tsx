@@ -16,7 +16,7 @@ export default function PlatformSettingsWorkspace(){
   if(selected){setSchoolId(selected.id);setForm({display_name:selected.display_name,email:selected.email,phone:selected.phone,website:selected.website??'',timezone:selected.timezone,academic_year:selected.academic_year??''})}
   setLoading(false)
  },[schoolId])
- useEffect(()=>{void load()},[])
+ useEffect(()=>{void load()},[load])
  useEffect(()=>{const selected=schools.find(s=>s.id===schoolId);if(selected)setForm({display_name:selected.display_name,email:selected.email,phone:selected.phone,website:selected.website??'',timezone:selected.timezone,academic_year:selected.academic_year??''})},[schoolId,schools])
  async function save(){
   if(!supabase||!schoolId)return
