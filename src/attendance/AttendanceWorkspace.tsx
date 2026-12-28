@@ -44,7 +44,7 @@ export default function AttendanceWorkspace({schoolId,fullName,teacherOnly=false
   if(sessionError){setError(sessionError.message);setLoading(false);return}
   if(session){const {data:records,error:recordError}=await supabase.from('attendance_records').select('student_id,status').eq('school_id',schoolId).eq('session_id',session.id);if(recordError)setError(recordError.message);else{const next:Record<string,Mark['status']>={};((records??[]) as AttendanceRow[]).forEach((r)=>{next[r.student_id]=r.status});list.forEach(s=>{if(!next[s.id])next[s.id]='present'});setMarks(next)}}else{const next:Record<string,Mark['status']>={};list.forEach(s=>next[s.id]='present');setMarks(next)}
   setLoading(false)
- },[schoolId,year,classId,sectionId,date])
+ },[schoolId,year,classId,sectionId,date,teacherOnly])
  async function save(){
   if(!supabase||!year||!classId||!students.length)return
   setSaving(true);setError('');setNotice('')
