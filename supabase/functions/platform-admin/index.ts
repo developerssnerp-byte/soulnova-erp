@@ -215,6 +215,35 @@ Deno.serve(async (request) => {
     return json({ success: true, assignment: updated })
   }
 
+  if (action === 'list_school_payroll') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    const { data: runs, error } = await admin.from('payroll_runs')
+      .select('id,period_start,period_end,pay_date,status,created_at')
+      .eq('school_id', schoolId).order('period_start', { ascending: false }).limit(60)
+    if (error) return json({ error: 'Could not load school payroll runs: ' + error.message }, 500)
+    const runIds = (runs ?? []).map(row => row.id)
+    const { data: entries, error: entriesError } = runIds.length
+      ? await admin.from('payroll_entries').select('payroll_run_id,basic_pay,allowances,deductions,net_pay,status').eq('school_id', schoolId).in('payroll_run_id', runIds)
+      : { data: [], error: null }
+    if (entriesError) return json({ error: 'Could not load payroll totals: ' + entriesError.message }, 500)
+    if (!(await auditPlatformRead(schoolId, 'platform_payroll_summary_viewed', 'payroll_run', runs?.length ?? 0))) return json({ error: 'Payroll summary access could not be audit logged.' }, 500)
+    const totals = new Map<string, { staff_count: number; basic_pay: number; allowances: number; deductions: number; net_pay: number; paid_count: number }>()
+    for (const entry of entries ?? []) {
+      const total = totals.get(entry.payroll_run_id) ?? { staff_count: 0, basic_pay: 0, allowances: 0, deductions: 0, net_pay: 0, paid_count: 0 }
+      total.staff_count += 1
+      total.basic_pay += Number(entry.basic_pay ?? 0)
+      total.allowances += Number(entry.allowances ?? 0)
+      total.deductions += Number(entry.deductions ?? 0)
+      total.net_pay += Number(entry.net_pay ?? 0)
+      if (entry.status === 'paid') total.paid_count += 1
+      totals.set(entry.payroll_run_id, total)
+    }
+    return json({ success: true, payroll_runs: (runs ?? []).map(run => ({
+      ...run, ...(totals.get(run.id) ?? { staff_count: 0, basic_pay: 0, allowances: 0, deductions: 0, net_pay: 0, paid_count: 0 }),
+    })) })
+  }
+
   if (action === 'list_leave_requests') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
