@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports, no-undef */
 const { app, BrowserWindow, shell } = require('electron');
 const path = require('node:path');
 
