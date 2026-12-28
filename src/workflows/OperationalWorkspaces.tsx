@@ -19,7 +19,7 @@ export function TransportAssignmentsWorkspace({ schoolId, fullName }: Props) {
     const [s,r,v,a]=await Promise.all([
       supabase.from('transport_student_roster').select('student_id,admission_number,first_name,last_name,academic_year_id,class_name,section_name,roll_number').order('first_name'),
       supabase.from('transport_routes').select('id,route_code,route_name,is_active').eq('school_id',schoolId).eq('is_active',true).order('route_name'),
-      supabase.from('transport_vehicles').select('id,route_id,registration_number,capacity,status').eq('school_id',schoolId).order('registration_number'),
+      supabase.from('transport_vehicles').select('id,route_id,registration_number,capacity,status').eq('school_id',schoolId).eq('status','active').order('registration_number'),
       supabase.from('transport_student_assignments').select('id,student_id,route_id,vehicle_id,pickup_point,dropoff_point,starts_on,is_active').eq('school_id',schoolId).order('created_at',{ascending:false}).limit(1000)
     ])
     const failed=[s,r,v,a].find(x=>x.error)
@@ -39,7 +39,7 @@ export function TransportAssignmentsWorkspace({ schoolId, fullName }: Props) {
     }
     if(form.vehicle){
       const vehicle=vehicles.find(v=>v.id===form.vehicle)
-      if(!vehicle){setError('Choose an active vehicle.');return}
+      if(!vehicle||vehicle.status!=='active'){setError('Choose an active vehicle.');return}
       const occupied=rows.filter(a=>a.vehicle_id===vehicle.id&&a.is_active).length
       if(occupied>=vehicle.capacity){
         setError('This vehicle has reached its capacity of '+vehicle.capacity+' students.')
