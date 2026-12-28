@@ -122,7 +122,8 @@ create table public.homework_assignments (
     references public.class_subjects(id,school_id) on delete cascade,
   constraint homework_section_class_school foreign key (section_id,school_id)
     references public.sections(id,school_id) on delete restrict,
-  constraint homework_dates_valid check (due_on >= assigned_on)
+  constraint homework_dates_valid check (due_on >= assigned_on),
+  constraint homework_id_school_unique unique(id,school_id)
 );
 create or replace function public.validate_homework_section_scope()
 returns trigger
