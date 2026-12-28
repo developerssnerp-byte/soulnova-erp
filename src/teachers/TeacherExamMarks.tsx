@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useState} from 'react'
 import {Save,RefreshCw} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 type Assignment={id:string;class_id:string;subject_id:string;subjects?:{name:string}|null;classes?:{name:string}|null}
@@ -10,7 +10,7 @@ export default function TeacherExamMarks({schoolId}:{schoolId:string}){
  const [assignments,setAssignments]=useState<Assignment[]>([]),[subjects,setSubjects]=useState<ExamSubject[]>([]),[exams,setExams]=useState<Exam[]>([])
  const [selected,setSelected]=useState(''),[students,setStudents]=useState<Student[]>([]),[marks,setMarks]=useState<Record<string,string>>({})
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- async function load(){
+ const load=useCallback(async()=>{
   if(!supabase)return;setLoading(true);setError('')
   const {data:auth}=await supabase.auth.getUser();if(!auth.user){setError('Session expired.');setLoading(false);return}
   const {data:a,error:e}=await supabase.from('class_subjects').select('id,class_id,subject_id,subjects(name),classes(name)').eq('school_id',schoolId).eq('teacher_id',auth.user.id)
@@ -24,8 +24,8 @@ export default function TeacherExamMarks({schoolId}:{schoolId:string}){
   const examIds=[...new Set(examSubjects.map(x=>x.exam_id))]
   if(examIds.length){const {data:ex,error:xe}=await supabase.from('exams').select('id,academic_year_id,name').eq('school_id',schoolId).in('id',examIds);if(xe)setError(xe.message);else setExams((ex??[]) as Exam[])}
   setLoading(false)
- }
- useEffect(()=>{void load()},[schoolId])
+ },[schoolId])
+ useEffect(()=>{void load()},[load])
  async function loadRoster(id:string){
   if(!supabase)return;setSelected(id);setStudents([]);setMarks({});setError('');setNotice('')
   const subject=subjects.find(x=>x.id===id),assignment=assignments.find(x=>x.id===subject?.class_subject_id),exam=exams.find(x=>x.id===subject?.exam_id)
