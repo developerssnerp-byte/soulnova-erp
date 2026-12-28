@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Users, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import UserProvisioningForm from './UserProvisioningForm'
+import SuperAdminDemoAccess from './SuperAdminDemoAccess'
 
 type Profile = {
   id: string
@@ -44,6 +45,7 @@ export default function UserDirectory({
   const [role, setRole] = useState('all')
   const [status, setStatus] = useState('all')
   const [showInvite, setShowInvite] = useState(false)
+  const [showDemoSetup, setShowDemoSetup] = useState(false)
   const [notice, setNotice] = useState('')
   const [resetBusyId, setResetBusyId] = useState<string | null>(null)
 
@@ -130,6 +132,11 @@ export default function UserDirectory({
           <p>Review accounts and role assignments across SoulNova.</p>
         </div>
         <div className="admissions-actions">
+          {superAdmin && (
+            <button className="secondary-button" onClick={() => setShowDemoSetup((value) => !value)}>
+              <ShieldCheck size={15} /> Set up demo accounts
+            </button>
+          )}
           {canInvite && (
             <button className="primary-button" onClick={() => setShowInvite((value) => !value)}>
               <Users size={15} /> Invite user
@@ -146,6 +153,12 @@ export default function UserDirectory({
       </div>
 
       {notice && <div className="academic-notice" role="status">{notice}</div>}
+      {showDemoSetup && superAdmin && (
+        <SuperAdminDemoAccess
+          onCancel={() => setShowDemoSetup(false)}
+          onComplete={() => { setShowDemoSetup(false); setNotice('Demo account setup completed.'); void loadProfiles() }}
+        />
+      )}
       {showInvite && (
         <div className="panel directory-panel">
           <UserProvisioningForm
