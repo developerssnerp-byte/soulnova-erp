@@ -153,3 +153,20 @@
 .module-toggle-card>div{display:flex;flex-direction:column;gap:4px}.module-toggle-card strong{font-size:12px;color:#17243b}.module-toggle-card>div span{font-size:10px;color:#7d8ba0}
 .module-switch{display:flex;align-items:center;gap:4px;border:0;background:transparent;color:#7b879a;font-size:10px;cursor:pointer}.module-switch.enabled{color:#356ae6}.module-switch:disabled{opacity:.5;cursor:wait}
 @media(max-width:650px){.module-grid{grid-template-columns:1fr}}
+
+
+/* One-page Super Admin role module overview */
+.role-modules-panel{margin-bottom:16px}
+.module-count{font-size:9px;letter-spacing:1px;font-weight:800;color:#356ae6;background:#edf4ff;border:1px solid #dce9ff;border-radius:6px;padding:6px 8px}
+.role-module-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:17px}
+.role-module-card{min-width:0;border:1px solid #e8edf5;border-radius:10px;padding:13px;background:#fff;display:flex;flex-direction:column;align-items:flex-start;transition:border-color .15s,box-shadow .15s}
+.role-module-card:hover{border-color:#c8d9fa;box-shadow:0 5px 15px #1b4e9810}
+.role-module-top{width:100%;display:flex;align-items:center;justify-content:space-between}
+.role-module-top>span{font-size:9px;letter-spacing:1px;font-weight:800;color:#9aa7b8}
+.role-module-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#edf4ff;color:#356ae6}
+.role-module-card h3{font:700 12px 'Plus Jakarta Sans';color:#1b2940;margin:12px 0 5px}
+.role-module-card p{min-height:31px;font-size:9px;line-height:1.5;color:#8794a7;margin:0 0 11px}
+.role-module-link{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#2864d9;font-size:9px;font-weight:700;padding:0}
+.role-module-link:hover{text-decoration:underline}
+@media(max-width:1100px){.role-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.role-module-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.role-module-card{padding:11px}.role-module-card h3{font-size:11px}.role-module-card p{font-size:8px}.module-count{font-size:8px}}
