@@ -105,9 +105,15 @@ Deno.serve(async request => {
 
   if(action==='set_parent_consent'){
     if(actor.role!=='parent'||!schoolValid||actor.school_id!==schoolId)return json({error:'Only the signed-in parent can manage their own notification consent.'},403)
-    const phone=typeof body.phone_e164==='string'?body.phone_e164.trim():''
+    const requestedPhone=typeof body.phone_e164==='string'?body.phone_e164.trim():''
     const status=body.consent_status==='opted_in'?'opted_in':body.consent_status==='opted_out'?'opted_out':''
-    if(!phonePattern.test(phone)||!status)return json({error:'Enter a valid international phone number and choose opt-in or opt-out.'},400)
+    if(!status)return json({error:'Choose opt-in or opt-out.'},400)
+    let phone=requestedPhone
+    if(status==='opted_out'){
+      const {data:existing}=await admin.from('whatsapp_parent_consents').select('phone_e164').eq('school_id',schoolId).eq('profile_id',actor.id).maybeSingle()
+      phone=existing?.phone_e164??actor.phone??''
+    }
+    if(!phonePattern.test(phone))return json({error:'Enter a valid international phone number before opting in.'},400)
     const {data,error}=await admin.from('whatsapp_parent_consents').upsert({
       school_id:schoolId,profile_id:actor.id,phone_e164:phone,consent_status:status,
       phone_verified_at:null,consent_source:'parent_portal',consent_updated_at:new Date().toISOString(),updated_by:actor.id,
