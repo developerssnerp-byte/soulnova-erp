@@ -296,6 +296,7 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('')
   const [selectedSchool,setSelectedSchool]=useState('')
   const [announcements,setAnnouncements]=useState<any[]>([])
+  const [parentConversations,setParentConversations]=useState<any[]>([])
   const [leaveRequests,setLeaveRequests]=useState<any[]>([])
   const [payrollRuns,setPayrollRuns]=useState<any[]>([])
   const [transportAssignments,setTransportAssignments]=useState<any[]>([])
@@ -415,6 +416,14 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     else setAnnouncements(data?.announcements??[])
   },[section,selectedSchool])
   useEffect(()=>{void loadAnnouncements()},[loadAnnouncements])
+  const loadParentConversations=useCallback(async()=>{
+    if(!supabase||section!=='communication'||!selectedSchool){setParentConversations([]);return}
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_parent_teacher_conversations',school_id:selectedSchool}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setParentConversations(data?.conversations??[])
+  },[section,selectedSchool])
+  useEffect(()=>{void loadParentConversations()},[loadParentConversations])
   async function saveAnnouncement(event:FormEvent){
     event.preventDefault()
     if(!supabase||!selectedSchool)return
@@ -467,6 +476,8 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     </section>}
     {section==='communication'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2><MessageCircle size={17}/> School announcements</h2><p>Publish or save a draft for one selected school. Every create action is recorded in the audit log.</p></div></div>
       <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
+      <div className="panel-heading" style={{marginTop:20}}><div><h2>Parent–teacher conversations · {selectedName}</h2><p>Conversation oversight only: subjects, participants, status and message counts. Message contents are not exposed in the Super Admin workspace.</p></div><button className="secondary-button" onClick={()=>void loadParentConversations()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh conversations</button></div>
+      <div className="table-scroll"><table><thead><tr><th>STUDENT</th><th>ADMISSION NO.</th><th>PARENT</th><th>TEACHER</th><th>SUBJECT</th><th>MESSAGES</th><th>STATUS</th><th>LAST UPDATED</th></tr></thead><tbody>{parentConversations.map(item=><tr key={item.id}><td><strong>{item.student?item.student.first_name+' '+(item.student.last_name??''):'Student'}</strong></td><td>{item.student?.admission_number??'—'}</td><td>{item.parent?.full_name??'Parent'}</td><td>{item.teacher?.full_name??'Teacher'}</td><td>{item.subject}</td><td>{item.message_count}</td><td>{item.status}</td><td>{new Date(item.updated_at).toLocaleString('en-IN')}</td></tr>)}</tbody></table>{!loading&&!parentConversations.length&&<div className="empty-state">No parent–teacher conversations for this school yet.</div>}</div>
       {selectedSchool?<form className="admission-form" onSubmit={saveAnnouncement}>
         <label className="wizard-field">Announcement title<input required maxLength={180} value={form.title} onChange={event=>setForm({...form,title:event.target.value})}/></label>
         <label className="wizard-field">Message<textarea required maxLength={12000} rows={5} value={form.body} onChange={event=>setForm({...form,body:event.target.value})}/></label>
