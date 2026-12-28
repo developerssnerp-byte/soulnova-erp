@@ -36,7 +36,7 @@ create table if not exists public.whatsapp_parent_consents (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
   parent_profile_id uuid not null,
-  phone_e164 text not null check (phone_e164 ~ '^[+][1-9][0-9]{7,14}),
+  phone_e164 text not null check (phone_e164 ~ '^[+][1-9][0-9]{7,14}$'),
   consent_status text not null default 'pending'
     check (consent_status in ('pending','opted_in','opted_out')),
   consent_source text,
@@ -262,7 +262,7 @@ create table if not exists public.whatsapp_message_outbox (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
   parent_profile_id uuid not null,
-  recipient_phone_e164 text not null check (recipient_phone_e164 ~ '^[+][1-9][0-9]{7,14}),
+  recipient_phone_e164 text not null check (recipient_phone_e164 ~ '^[+][1-9][0-9]{7,14}$'),
   event_type text not null check (event_type in ('absence_alert','exam_result','exam_reminder')),
   event_key text not null,
   template_name text not null,
