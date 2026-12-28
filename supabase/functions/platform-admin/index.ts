@@ -99,7 +99,7 @@ Deno.serve(async (request) => {
     const invoiceIds = (invoices ?? []).map(row => row.id)
     const [studentsResult, paymentsResult] = await Promise.all([
       studentIds.length ? admin.from('students').select('id,first_name,last_name,admission_number').eq('school_id', schoolId).in('id', studentIds) : Promise.resolve({ data: [], error: null }),
-      invoiceIds.length ? admin.from('fee_payments').select('id,invoice_id,amount,payment_method,reference_number,paid_at').eq('school_id', schoolId).in('invoice_id', invoiceIds).order('paid_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
+      invoiceIds.length ? admin.from('fee_payments').select('id,invoice_id,amount').eq('school_id', schoolId).in('invoice_id', invoiceIds).order('paid_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
     ])
     const failed = [studentsResult, paymentsResult].find(result => result.error)
     if (failed?.error) return json({ error: 'Could not load fee ledger details: ' + failed.error.message }, 500)
@@ -119,7 +119,7 @@ Deno.serve(async (request) => {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
     const { data: loans, error } = await admin.from('library_loans')
-      .select('id,book_id,student_id,issued_at,due_on,returned_at,status,notes')
+      .select('id,book_id,student_id,issued_at,due_on,returned_at,status')
       .eq('school_id', schoolId).order('issued_at', { ascending: false }).limit(200)
     if (error) return json({ error: 'Could not load library circulation: ' + error.message }, 500)
     const bookIds = [...new Set((loans ?? []).map(row => row.book_id))]
