@@ -298,6 +298,7 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const [announcements,setAnnouncements]=useState<any[]>([])
   const [leaveRequests,setLeaveRequests]=useState<any[]>([])
   const [transportAssignments,setTransportAssignments]=useState<any[]>([])
+  const [libraryLoans,setLibraryLoans]=useState<any[]>([])
   const [reviewNote,setReviewNote]=useState('')
   const [saving,setSaving]=useState(false)
   const [form,setForm]=useState({title:'',body:'',audience:announcementAudiences.map(([role])=>role),status:'draft' as 'draft'|'published'})
@@ -315,6 +316,27 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     setLoading(false)
   },[section])
   useEffect(()=>{void load()},[load])
+  const loadLibraryLoans=useCallback(async()=>{
+    if(!supabase||section!=='library'||!selectedSchool){setLibraryLoans([]);return}
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_library_loans',school_id:selectedSchool}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setLibraryLoans(data?.loans??[])
+  },[section,selectedSchool])
+  useEffect(()=>{void loadLibraryLoans()},[loadLibraryLoans])
+  async function returnPlatformLibraryLoan(loanId:string){
+    if(!supabase||!selectedSchool)return
+    setSaving(true);setError('');setNotice('')
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{
+      action:'return_library_loan',school_id:selectedSchool,loan_id:loanId,
+    }})
+    setSaving(false)
+    if(e){setError(e.message);return}
+    if(data?.error){setError(data.error);return}
+    setNotice('Library book return recorded for '+selectedName+'.')
+    await loadLibraryLoans()
+    await load()
+  }
   const loadTransportAssignments=useCallback(async()=>{
     if(!supabase||section!=='transport'||!selectedSchool){setTransportAssignments([]);return}
     const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_transport_assignments',school_id:selectedSchool}})
@@ -388,6 +410,11 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const selectedName=rows.find(row=>row.school_id===selectedSchool)?.school_name??'Selected school'
   return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SUPER ADMIN</div><h1>{titles[section]}</h1><p>Welcome, {fullName}. Cross-school operations with server-side Super Admin authorization and audit logging.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
     {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    {section==='library'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>Cross-school library circulation</h2><p>View a school’s issued books, identify overdue loans and record returns. The database copy-counter trigger updates availability; each return is audit logged.</p></div></div>
+      <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
+      <div className="panel-heading" style={{marginTop:20}}><div><h2>Circulation register · {selectedName}</h2><p>{libraryLoans.filter(item=>item.status==='issued').length} currently issued · {libraryLoans.filter(item=>item.status==='issued'&&item.due_on<new Date().toISOString().slice(0,10)).length} overdue.</p></div><button className="secondary-button" onClick={()=>void loadLibraryLoans()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh list</button></div>
+      <div className="table-scroll"><table><thead><tr><th>BOOK</th><th>STUDENT</th><th>ISSUED</th><th>DUE</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{libraryLoans.map(item=><tr key={item.id}><td><strong>{item.book?.title??'Book'}</strong><div className="student-count">{item.book?.author??item.book?.isbn??''}</div></td><td><strong>{item.student?item.student.first_name+' '+(item.student.last_name??''):'Student'}</strong><div className="student-count">{item.student?.admission_number??''}</div></td><td>{new Date(item.issued_at).toLocaleDateString('en-IN')}</td><td>{item.due_on}</td><td>{item.status==='issued'&&item.due_on<new Date().toISOString().slice(0,10)?'Overdue':item.status}</td><td>{item.status==='issued'?<button className="secondary-button" disabled={saving} onClick={()=>void returnPlatformLibraryLoan(item.id)}>Record return</button>:'—'}</td></tr>)}</tbody></table>{!loading&&!libraryLoans.length&&<div className="empty-state">No library loans for this school yet.</div>}</div>
+    </section>}
     {section==='transport'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>Cross-school transport assignments</h2><p>Review the selected school’s student-to-route register and deactivate an assignment when required. Every change is audit logged.</p></div></div>
       <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
       <div className="panel-heading" style={{marginTop:20}}><div><h2>Student route register · {selectedName}</h2><p>{transportAssignments.filter(item=>item.is_active).length} active of {transportAssignments.length} latest assignments (maximum 200).</p></div><button className="secondary-button" onClick={()=>void loadTransportAssignments()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh list</button></div>
