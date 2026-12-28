@@ -38,6 +38,57 @@ Deno.serve(async (request) => {
   const action = typeof body.action === 'string' ? body.action : ''
   const validAudience = new Set(['school_admin','principal','accountant','hr_manager','teacher','student','parent','librarian','transport_manager'])
 
+  if (action === 'list_transport_assignments') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    const { data: assignments, error } = await admin.from('transport_student_assignments')
+      .select('id,student_id,route_id,vehicle_id,pickup_point,dropoff_point,starts_on,ends_on,is_active,created_at')
+      .eq('school_id', schoolId).order('created_at', { ascending: false }).limit(200)
+    if (error) return json({ error: 'Could not load transport assignments: ' + error.message }, 500)
+    const studentIds = [...new Set((assignments ?? []).map(row => row.student_id))]
+    const routeIds = [...new Set((assignments ?? []).map(row => row.route_id))]
+    const vehicleIds = [...new Set((assignments ?? []).flatMap(row => row.vehicle_id ? [row.vehicle_id] : []))]
+    const [studentsResult, routesResult, vehiclesResult] = await Promise.all([
+      studentIds.length ? admin.from('students').select('id,first_name,last_name,admission_number').eq('school_id', schoolId).in('id', studentIds) : Promise.resolve({ data: [], error: null }),
+      routeIds.length ? admin.from('transport_routes').select('id,route_code,route_name').eq('school_id', schoolId).in('id', routeIds) : Promise.resolve({ data: [], error: null }),
+      vehicleIds.length ? admin.from('transport_vehicles').select('id,registration_number').eq('school_id', schoolId).in('id', vehicleIds) : Promise.resolve({ data: [], error: null }),
+    ])
+    const failed = [studentsResult, routesResult, vehiclesResult].find(result => result.error)
+    if (failed?.error) return json({ error: 'Could not load transport assignment details: ' + failed.error.message }, 500)
+    const students = new Map((studentsResult.data ?? []).map(row => [row.id, row]))
+    const routes = new Map((routesResult.data ?? []).map(row => [row.id, row]))
+    const vehicles = new Map((vehiclesResult.data ?? []).map(row => [row.id, row]))
+    return json({ success: true, assignments: (assignments ?? []).map(row => ({
+      ...row, student: students.get(row.student_id) ?? null,
+      route: routes.get(row.route_id) ?? null, vehicle: row.vehicle_id ? vehicles.get(row.vehicle_id) ?? null : null,
+    })) })
+  }
+
+  if (action === 'deactivate_transport_assignment') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    const assignmentId = typeof body.assignment_id === 'string' ? body.assignment_id : ''
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    if (!uuidPattern.test(schoolId) || !uuidPattern.test(assignmentId)) return json({ error: 'Choose a valid school and assignment.' }, 400)
+    const { data: assignment, error: lookupError } = await admin.from('transport_student_assignments')
+      .select('id,student_id,route_id,vehicle_id,is_active').eq('id', assignmentId).eq('school_id', schoolId).maybeSingle()
+    if (lookupError || !assignment) return json({ error: 'Transport assignment was not found in the selected school.' }, 404)
+    if (!assignment.is_active) return json({ error: 'This transport assignment is already inactive.' }, 409)
+    const { data: updated, error: updateError } = await admin.from('transport_student_assignments')
+      .update({ is_active: false }).eq('id', assignmentId).eq('school_id', schoolId).eq('is_active', true)
+      .select('id,is_active').maybeSingle()
+    if (updateError || !updated) return json({ error: 'Transport assignment could not be deactivated.' }, 409)
+    const { error: auditError } = await admin.from('audit_logs').insert({
+      school_id: schoolId, actor_user_id: auth.user.id, action: 'platform_transport_assignment_deactivated',
+      entity_type: 'transport_student_assignment', entity_id: assignmentId,
+      details: { student_id: assignment.student_id, route_id: assignment.route_id, vehicle_id: assignment.vehicle_id, source: 'super_admin_workspace' },
+    })
+    if (auditError) {
+      await admin.from('transport_student_assignments').update({ is_active: true }).eq('id', assignmentId).eq('school_id', schoolId).eq('is_active', false)
+      return json({ error: 'The assignment change was rolled back because its audit record could not be written.' }, 500)
+    }
+    return json({ success: true, assignment: updated })
+  }
+
   if (action === 'list_leave_requests') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
