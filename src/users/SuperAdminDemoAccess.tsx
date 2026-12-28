@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { KeyRound, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -22,7 +22,7 @@ export default function SuperAdminDemoAccess({ onComplete, onCancel }: Props) {
   const [error, setError] = useState('')
   const [results, setResults] = useState<Array<{ email: string; role: string; status: string }> | null>(null)
 
-  async function createAccess(event: React.FormEvent<HTMLFormElement>) {
+  async function createAccess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) return setError('Supabase is not configured.')
     setBusy(true)
@@ -36,9 +36,12 @@ export default function SuperAdminDemoAccess({ onComplete, onCancel }: Props) {
       return
     }
     setResults(data?.results ?? [])
-    if (data?.success) setPasswords({})
-    onComplete()
-    if (!data?.success) setError('Some accounts need attention. Review the status list below.')
+    if (data?.success) {
+      setPasswords({})
+      onComplete()
+    } else {
+      setError('Some accounts need attention. Review the status list below.')
+    }
   }
 
   return (
