@@ -73,6 +73,7 @@ export default function RoleGate() {
   if(!isSupabaseConfigured||!supabase)return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><LockKeyhole size={24}/></div><p className="auth-eyebrow">SOULNOVA SECURITY</p><h1>Connect your Supabase project</h1><p className="auth-description">Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to sign in.</p></section></main>
   if(checking)return <main className="auth-screen"><section className="auth-card auth-loading"><div className="auth-symbol"><ShieldCheck size={24}/></div><h1>Verifying access</h1><p className="auth-description">Checking your active role and school assignment…</p></section></main>
   if(passwordMode==='update')return <PasswordRecovery mode="update" />
+  if(passwordMode==='request'&&!session)return <PasswordRecovery mode="request" onBack={()=>setPasswordMode(null)} />
   if(!session)return (
     <main className="auth-screen auth-workspace-screen">
       <section className="auth-workspace-shell">
@@ -106,7 +107,7 @@ export default function RoleGate() {
             <h1>{workspaces.find(w=>w.role===selectedWorkspace)?.label} login</h1>
             <p>Sign in with the account assigned to this workspace.</p>
           </div>
-          {passwordMode==='request' ? <PasswordRecovery mode="request" onBack={()=>{setPasswordMode(null);setError('')}} /> : <form onSubmit={signIn} className="auth-form auth-workspace-form">
+          <form onSubmit={signIn} className="auth-form auth-workspace-form">
             <div className="auth-selected-label">Workspace: <strong>{workspaces.find(w=>w.role===selectedWorkspace)?.label}</strong></div>
             <label>Email address<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
             <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
@@ -114,7 +115,7 @@ export default function RoleGate() {
             {error&&<p className="auth-error">{error}</p>}
             <button className="auth-submit" disabled={busy}>{busy?'Signing in…': 'Sign in securely'} <ArrowRight size={17}/></button>
             <p className="auth-workspace-note">Workspace selection does not grant permissions. Your account role and school access are verified after sign-in. Only an active Super Admin can access all workspaces.</p>
-          </form>}
+          </form>
         </>}
       </section>
     </main>
