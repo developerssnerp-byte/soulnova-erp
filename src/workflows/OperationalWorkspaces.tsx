@@ -300,6 +300,7 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const [transportAssignments,setTransportAssignments]=useState<any[]>([])
   const [libraryLoans,setLibraryLoans]=useState<any[]>([])
   const [feeInvoices,setFeeInvoices]=useState<any[]>([])
+  const [reportCards,setReportCards]=useState<any[]>([])
   const [reviewNote,setReviewNote]=useState('')
   const [saving,setSaving]=useState(false)
   const [form,setForm]=useState({title:'',body:'',audience:announcementAudiences.map(([role])=>role),status:'draft' as 'draft'|'published'})
@@ -317,6 +318,14 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     setLoading(false)
   },[section])
   useEffect(()=>{void load()},[load])
+  const loadReportCards=useCallback(async()=>{
+    if(!supabase||section!=='academics'||!selectedSchool){setReportCards([]);return}
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_published_report_cards',school_id:selectedSchool}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setReportCards(data?.report_cards??[])
+  },[section,selectedSchool])
+  useEffect(()=>{void loadReportCards()},[loadReportCards])
   const loadFeeLedger=useCallback(async()=>{
     if(!supabase||section!=='finance'||!selectedSchool){setFeeInvoices([]);return}
     const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_school_fee_ledger',school_id:selectedSchool}})
@@ -419,6 +428,11 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const selectedName=rows.find(row=>row.school_id===selectedSchool)?.school_name??'Selected school'
   return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SUPER ADMIN</div><h1>{titles[section]}</h1><p>Welcome, {fullName}. Cross-school operations with server-side Super Admin authorization and audit logging.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
     {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    {section==='academics'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>Published student report cards</h2><p>View exam outcomes by school. Only report cards from published exams are included.</p></div></div>
+      <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
+      <div className="panel-heading" style={{marginTop:20}}><div><h2>Academic results · {selectedName}</h2><p>{reportCards.length} published student report cards (maximum 250).</p></div><button className="secondary-button" onClick={()=>void loadReportCards()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh results</button></div>
+      <div className="table-scroll"><table><thead><tr><th>STUDENT</th><th>ADMISSION NO.</th><th>EXAM</th><th>SUBJECTS PASSED</th><th>MARKS</th><th>PERCENTAGE</th><th>RESULT</th></tr></thead><tbody>{reportCards.map(item=><tr key={item.student_id+':'+item.exam_id}><td><strong>{item.first_name} {item.last_name??''}</strong></td><td>{item.admission_number}</td><td>{item.exam_name}</td><td>{item.subjects_passed}/{item.subject_count}</td><td>{item.marks_obtained}/{item.maximum_marks}</td><td>{item.percentage}%</td><td>{item.result}</td></tr>)}</tbody></table>{!loading&&!reportCards.length&&<div className="empty-state">No published report cards for this school yet.</div>}</div>
+    </section>}
     {section==='finance'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>School fee ledger</h2><p>Read-only cross-school fee invoice and receipt visibility. School accountants retain responsibility for recording and correcting payments. Platform subscription billing remains postponed.</p></div></div>
       <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
       <div className="panel-heading" style={{marginTop:20}}><div><h2>Invoices · {selectedName}</h2><p>{feeInvoices.length} latest invoices (maximum 100).</p></div><button className="secondary-button" onClick={()=>void loadFeeLedger()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh ledger</button></div>
