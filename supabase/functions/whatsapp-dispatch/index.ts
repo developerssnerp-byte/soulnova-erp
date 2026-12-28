@@ -17,7 +17,7 @@ async function hashOtp(pepper: string, schoolId: string, profileId: string, phon
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   return [...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,'0')).join('')
 }
-async function sendTemplate(phoneNumberId: string, phone: string, name: string, language: string, params: string[]) {
+async function sendTemplate(phoneNumberId: string, phone: string, name: string, language: string, params: string[], authentication = false) {
   const token = Deno.env.get('WHATSAPP_ACCESS_TOKEN')
   const version = Deno.env.get('WHATSAPP_GRAPH_VERSION')
   if (!token || !version) throw new Error('WhatsApp Business API secrets are not configured.')
@@ -28,7 +28,9 @@ async function sendTemplate(phoneNumberId: string, phone: string, name: string, 
       messaging_product: 'whatsapp', recipient_type: 'individual', to: phone,
       type: 'template', template: {
         name, language: { code: language },
-        components: params.length ? [{ type: 'body', parameters: params.map(text=>({type:'text',text})) }] : [],
+        components: authentication
+          ? [{ type: 'body', parameters: [{ type: 'text', text: params[0] ?? '' }] }, { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: params[0] ?? '' }] }]
+          : (params.length ? [{ type: 'body', parameters: params.map(text=>({type:'text',text})) }] : []),
       },
     }),
   })
@@ -140,7 +142,7 @@ Deno.serve(async request => {
     const expiresAt=new Date(Date.now()+10*60*1000).toISOString()
     const {error:saveError}=await admin.from('whatsapp_phone_verification_codes').upsert({school_id:schoolId,profile_id:actor.id,phone_e164:consent.phone_e164,code_hash:codeHash,expires_at:expiresAt,attempts:0,consumed_at:null},{onConflict:'school_id,profile_id'})
     if(saveError)return json({error:'Could not start phone verification.'},500)
-    try{await sendTemplate(settings.phone_number_id,consent.phone_e164,template.template_name,template.language_code,[code])}
+    try{await sendTemplate(settings.phone_number_id,consent.phone_e164,template.template_name,template.language_code,[code],true)}
     catch(error){await admin.from('whatsapp_phone_verification_codes').delete().eq('school_id',schoolId).eq('profile_id',actor.id).eq('code_hash',codeHash);return json({error:error instanceof Error?error.message:'WhatsApp verification message failed.'},502)}
     return json({success:true,expires_at:expiresAt,message:'Verification code sent through WhatsApp.'})
   }
