@@ -38,6 +38,33 @@ Deno.serve(async (request) => {
   const action = typeof body.action === 'string' ? body.action : ''
   const validAudience = new Set(['school_admin','principal','accountant','hr_manager','teacher','student','parent','librarian','transport_manager'])
 
+  if (action === 'list_school_fee_ledger') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    const { data: invoices, error } = await admin.from('fee_invoices')
+      .select('id,student_id,invoice_number,title,amount,due_date,status,created_at')
+      .eq('school_id', schoolId).order('created_at', { ascending: false }).limit(100)
+    if (error) return json({ error: 'Could not load the school fee ledger: ' + error.message }, 500)
+    const studentIds = [...new Set((invoices ?? []).map(row => row.student_id))]
+    const invoiceIds = (invoices ?? []).map(row => row.id)
+    const [studentsResult, paymentsResult] = await Promise.all([
+      studentIds.length ? admin.from('students').select('id,first_name,last_name,admission_number').eq('school_id', schoolId).in('id', studentIds) : Promise.resolve({ data: [], error: null }),
+      invoiceIds.length ? admin.from('fee_payments').select('id,invoice_id,amount,payment_method,reference_number,paid_at').eq('school_id', schoolId).in('invoice_id', invoiceIds).order('paid_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
+    ])
+    const failed = [studentsResult, paymentsResult].find(result => result.error)
+    if (failed?.error) return json({ error: 'Could not load fee ledger details: ' + failed.error.message }, 500)
+    const students = new Map((studentsResult.data ?? []).map(row => [row.id, row]))
+    const paymentsByInvoice = new Map<string, unknown[]>()
+    for (const payment of paymentsResult.data ?? []) {
+      const existing = paymentsByInvoice.get(payment.invoice_id) ?? []
+      existing.push(payment)
+      paymentsByInvoice.set(payment.invoice_id, existing)
+    }
+    return json({ success: true, invoices: (invoices ?? []).map(row => ({
+      ...row, student: students.get(row.student_id) ?? null, payments: paymentsByInvoice.get(row.id) ?? [],
+    })) })
+  }
+
   if (action === 'list_library_loans') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
