@@ -128,7 +128,7 @@ create or replace function public.validate_homework_section_scope()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $fn$
 declare assigned_class uuid;
 begin
   select cs.class_id into assigned_class
@@ -145,7 +145,7 @@ begin
   end if;
   return new;
 end;
-$;
+$fn$;
 create trigger homework_section_scope_guard
 before insert or update of school_id,class_subject_id,section_id
 on public.homework_assignments
