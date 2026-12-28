@@ -193,7 +193,8 @@ export function ParentTeacherMessagingWorkspace({schoolId,fullName,role}:{school
   },[schoolId,selected])
   async function startConversation(){
     if(!supabase||!newTarget)return
-    const target=directory.find(x=>x.class_subject_id===newTarget);if(!target)return
+    const [studentId,classSubjectId]=newTarget.split(':')
+    const target=directory.find(x=>x.student_id===studentId&&x.class_subject_id===classSubjectId);if(!target)return
     const {data:auth}=await supabase.auth.getUser();if(!auth.user)return
     const {data,error:e}=await supabase.from('parent_teacher_conversations').insert({
       school_id:schoolId,student_id:target.student_id,parent_profile_id:auth.user.id,
@@ -201,7 +202,8 @@ export function ParentTeacherMessagingWorkspace({schoolId,fullName,role}:{school
       subject:target.subject_name,created_by:auth.user.id
     }).select('id').single()
     if(e){setError(e.message);return}
-    setSelected(data.id);setNewTarget('');await load()
+    const created={id:data.id,student_id:target.student_id,parent_profile_id:auth.user.id,teacher_profile_id:target.teacher_profile_id,class_subject_id:target.class_subject_id,subject:target.subject_name,status:'open',created_at:new Date().toISOString()}
+    setConversations(previous=>[created,...previous]);setSelected(data.id);setMessages([]);setNewTarget('')
   }
   async function send(e:FormEvent){
     e.preventDefault();if(!supabase||!selected||!body.trim())return
@@ -216,7 +218,7 @@ export function ParentTeacherMessagingWorkspace({schoolId,fullName,role}:{school
   const active=conversations.find(c=>c.id===selected)
   return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SCHOOL COMMUNICATION</div><h1>Parent–teacher messages</h1><p>Welcome, {fullName}. Communicate inside verified school relationships.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
     {error&&<div className="wizard-error" role="alert">{error}</div>}
-    {role==='parent'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2><MessageCircle size={17}/> Start a conversation</h2><p>Only teachers assigned to your linked child's current class are listed.</p></div></div><div className="table-toolbar"><select value={newTarget} onChange={e=>setNewTarget(e.target.value)}><option value="">Select teacher and subject</option>{directory.map(d=><option key={d.class_subject_id+':'+d.student_id} value={d.class_subject_id}>{d.teacher_name} · {d.subject_name} · Student {d.student_id.slice(0,8)}</option>)}</select><button className="primary-button" disabled={!newTarget} onClick={()=>void startConversation()}><Plus size={15}/> Start</button></div></section>}
+    {role==='parent'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2><MessageCircle size={17}/> Start a conversation</h2><p>Only teachers assigned to your linked child's current class are listed.</p></div></div><div className="table-toolbar"><select value={newTarget} onChange={e=>setNewTarget(e.target.value)}><option value="">Select teacher and subject</option>{directory.map(d=><option key={d.class_subject_id+':'+d.student_id} value={d.student_id+':'+d.class_subject_id}>{d.teacher_name} · {d.subject_name} · Student {d.student_id.slice(0,8)}</option>)}</select><button className="primary-button" disabled={!newTarget} onClick={()=>void startConversation()}><Plus size={15}/> Start</button></div></section>}
     <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Conversations</h2><p>{conversations.length} conversations</p></div></div><div className="academic-tabs">{conversations.map(c=><button key={c.id} className={selected===c.id?'academic-tab active':'academic-tab'} onClick={()=>setSelected(c.id)}>{c.subject} · {c.student_id.slice(0,6)}</button>)}</div>{active?<><div className="portal-attendance-list">{messages.map(m=><div key={m.id}><span>{new Date(m.created_at).toLocaleString('en-IN')}</span><strong>{m.sender_profile_id===active.parent_profile_id?'Parent':'Teacher'}: {m.body}</strong></div>)}{!messages.length&&<p>No messages yet. Send the first message below.</p>}</div><form className="admission-form" onSubmit={send}><label className="wizard-field">Message<textarea required maxLength={10000} value={body} onChange={e=>setBody(e.target.value)}/></label><div className="admission-form-actions"><button className="primary-button" disabled={sending||!body.trim()}><Send size={15}/>{sending?' Sending…':' Send message'}</button></div></form></>:<div className="empty-state">{loading?'Loading conversations…':'No conversations yet.'}</div>}</section>
   </main>
 }
