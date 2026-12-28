@@ -7,6 +7,11 @@ async function signature(secret:string,body:ArrayBuffer){
  const digest=await crypto.subtle.sign('HMAC',key,body)
  return 'sha256='+[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('')
 }
+type MetaWebhookStatus={id?:unknown;status?:unknown;timestamp?:unknown;errors?:Array<{title?:unknown;message?:unknown}>}
+type MetaWebhookChange={value?:{statuses?:MetaWebhookStatus[]}}
+type MetaWebhookEntry={changes?:MetaWebhookChange[]}
+type MetaWebhookPayload={entry?:MetaWebhookEntry[]}
+
 Deno.serve(async request=>{
  const verifyToken=Deno.env.get('WHATSAPP_VERIFY_TOKEN')
  if(request.method==='GET'){
@@ -25,13 +30,13 @@ Deno.serve(async request=>{
  const supplied=request.headers.get('x-hub-signature-256')??''
  const expected=await signature(appSecret,raw)
  if(!equalBytes(new TextEncoder().encode(supplied),new TextEncoder().encode(expected)))return textResponse('Invalid signature',401)
- let payload:any
- try{payload=JSON.parse(new TextDecoder().decode(raw))}catch{return textResponse('Invalid JSON',400)}
+ let payload:MetaWebhookPayload
+ try{payload=JSON.parse(new TextDecoder().decode(raw)) as MetaWebhookPayload}catch{return textResponse('Invalid JSON',400)}
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
- const statuses=Array.isArray(payload?.entry)?payload.entry.flatMap((entry:any)=>Array.isArray(entry?.changes)?entry.changes.flatMap((change:any)=>Array.isArray(change?.value?.statuses)?change.value.statuses:[]):[]):[]
+ const statuses:MetaWebhookStatus[]=Array.isArray(payload.entry)?payload.entry.flatMap(entry=>Array.isArray(entry.changes)?entry.changes.flatMap(change=>Array.isArray(change.value?.statuses)?change.value.statuses:[]):[]):[]
  let updated=0
  for(const item of statuses){
-  if(typeof item?.id!=='string'||!['sent','delivered','read','failed'].includes(item.status))continue
+  if(typeof item.id!=='string'||typeof item.status!=='string'||!['sent','delivered','read','failed'].includes(item.status))continue
   const timestamp=Number(item.timestamp)
   const at=Number.isFinite(timestamp)&&timestamp>0?new Date(timestamp*1000).toISOString():new Date().toISOString()
   const patch:Record<string,unknown>={status:item.status,updated_at:new Date().toISOString()}
