@@ -56,8 +56,8 @@ $fn$;
 create or replace function private.published_student_exam_results()
 returns table (
   id uuid, school_id uuid, student_id uuid, exam_name text, subject_name text,
-  exam_date date, max_marks numeric, passing_marks numeric,
-  marks_obtained numeric, result_status text
+  exam_date date, max_marks numeric(8,2), passing_marks numeric(8,2),
+  marks_obtained numeric(8,2), result_status text
 )
 language sql stable security definer
 set search_path=''
@@ -82,7 +82,7 @@ $fn$;
 
 create or replace function private.student_portal_timetable()
 returns table (
-  id uuid, school_id uuid, student_id uuid, day_of_week integer,
+  id uuid, school_id uuid, student_id uuid, day_of_week smallint,
   starts_at time, ends_at time, room text, subject_name text
 )
 language sql stable security definer
