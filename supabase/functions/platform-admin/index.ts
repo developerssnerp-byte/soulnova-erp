@@ -35,6 +35,52 @@ Deno.serve(async (request) => {
 
   let body: Record<string, unknown>
   try { body = await request.json() } catch { return json({ error: 'Request body must be valid JSON.' }, 400) }
+  const action = typeof body.action === 'string' ? body.action : ''
+  const validAudience = new Set(['school_admin','principal','accountant','hr_manager','teacher','student','parent','librarian','transport_manager'])
+
+  if (action === 'list_announcements') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) {
+      return json({ error: 'Choose a valid school.' }, 400)
+    }
+    const { data, error } = await admin.from('school_announcements')
+      .select('id,title,body,audience,status,publish_at,created_at')
+      .eq('school_id', schoolId).order('created_at', { ascending: false }).limit(50)
+    if (error) return json({ error: 'Could not load school announcements: ' + error.message }, 500)
+    return json({ success: true, announcements: data ?? [] })
+  }
+
+  if (action === 'create_announcement') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    const title = typeof body.title === 'string' ? body.title.trim() : ''
+    const announcementBody = typeof body.body === 'string' ? body.body.trim() : ''
+    const audience = Array.isArray(body.audience) ? body.audience.filter((value): value is string => typeof value === 'string') : []
+    const status = body.status === 'published' ? 'published' : body.status === 'draft' ? 'draft' : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    if (!title || title.length > 180) return json({ error: 'Announcement title is required and must be 180 characters or fewer.' }, 400)
+    if (!announcementBody || announcementBody.length > 12000) return json({ error: 'Announcement message is required and must be 12,000 characters or fewer.' }, 400)
+    if (!audience.length || audience.length > validAudience.size || audience.some(role => !validAudience.has(role))) return json({ error: 'Choose one or more valid school audiences.' }, 400)
+    if (!status) return json({ error: 'Choose whether to save a draft or publish now.' }, 400)
+    const { data: school, error: schoolLookupError } = await admin.from('schools').select('id').eq('id', schoolId).maybeSingle()
+    if (schoolLookupError || !school) return json({ error: 'The selected school could not be found.' }, 404)
+    const { data: created, error: createError } = await admin.from('school_announcements').insert({
+      school_id: schoolId, title, body: announcementBody, audience: [...new Set(audience)],
+      status, publish_at: status === 'published' ? new Date().toISOString() : null,
+      created_by: auth.user.id,
+    }).select('id,title,body,audience,status,publish_at,created_at').single()
+    if (createError || !created) return json({ error: 'Announcement could not be saved: ' + (createError?.message ?? 'Unknown database error.') }, 500)
+    const { error: auditError } = await admin.from('audit_logs').insert({
+      school_id: schoolId, actor_user_id: auth.user.id, action: 'platform_announcement_' + status,
+      entity_type: 'school_announcement', entity_id: created.id,
+      details: { title, audience: [...new Set(audience)], status, source: 'super_admin_workspace' },
+    })
+    if (auditError) {
+      await admin.from('school_announcements').delete().eq('id', created.id).eq('school_id', schoolId)
+      return json({ error: 'The announcement was not retained because its audit record could not be written.' }, 500)
+    }
+    return json({ success: true, announcement: created })
+  }
+
   const requestedSection = typeof body.section === 'string' ? body.section : 'overview'
   const allowed = new Set(['overview','academics','finance','hr','transport','library','communication','reports'])
   if (!allowed.has(requestedSection)) return json({ error: 'Unsupported platform section.' }, 400)
