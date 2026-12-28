@@ -33,13 +33,14 @@ export default function GoogleSheetsStudentImport({schoolId,onComplete,onClose}:
  async function loadSheet(){setBusy(true);setError('');setMessage('');try{
   if(!token)throw new Error('Connect your Google account first.')
   const id=parseSheetId(sheetUrl);if(!id)throw new Error('Enter a Google Sheets URL or spreadsheet ID.')
-  const range=tab.trim()?encodeURIComponent(tab.trim()):'A:Z'
+  const range=tab.trim()?encodeURIComponent("'"+tab.trim().replace(/'/g,"''")+"'!A:Z"):'A:Z'
   const response=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${range}`,{headers:{Authorization:`Bearer ${token}`}})
   const payload=await response.json();if(!response.ok)throw new Error(payload.error?.message??'Could not read this spreadsheet. Check access and tab name.')
   const values=(payload.values??[]) as string[][];if(values.length<2)throw new Error('The selected sheet has no student rows.')
   const normalized=values[0].map(x=>String(x??'').trim().toLowerCase().replace(/[\s-]+/g,'_'))
   const missing=['admission_number','first_name'].filter(h=>!normalized.includes(h));if(missing.length)throw new Error(`Missing required column(s): ${missing.join(', ')}`)
   const parsed=values.slice(1).filter(r=>r.some(v=>String(v??'').trim())).map(r=>Object.fromEntries(headers.map(h=>[h,cell(r,normalized.indexOf(h))])) as ImportRow)
+  if(parsed.length>500)throw new Error('This import contains more than 500 students. Split the spreadsheet into smaller batches of 500 or fewer.')
   const seen=new Set<string>();const duplicates:string[]=[]
   parsed.forEach((r,i)=>{const key=r.admission_number.toLowerCase();if(!key||!r.first_name)duplicates.push(`Row ${i+2}: admission number and first name are required.`);else if(seen.has(key))duplicates.push(`Row ${i+2}: duplicate admission number ${r.admission_number} in sheet.`);seen.add(key)})
   if(duplicates.length)throw new Error(duplicates.slice(0,8).join(' ') +(duplicates.length>8?` And ${duplicates.length-8} more issue(s).`:''))
