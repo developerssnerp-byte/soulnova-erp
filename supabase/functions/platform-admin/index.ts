@@ -38,6 +38,54 @@ Deno.serve(async (request) => {
   const action = typeof body.action === 'string' ? body.action : ''
   const validAudience = new Set(['school_admin','principal','accountant','hr_manager','teacher','student','parent','librarian','transport_manager'])
 
+  if (action === 'list_leave_requests') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    const { data: requests, error } = await admin.from('staff_leave_requests')
+      .select('id,profile_id,leave_type,starts_on,ends_on,reason,status,review_note,created_at')
+      .eq('school_id', schoolId).order('created_at', { ascending: false }).limit(100)
+    if (error) return json({ error: 'Could not load leave requests: ' + error.message }, 500)
+    const profileIds = [...new Set((requests ?? []).map(row => row.profile_id))]
+    const { data: profiles, error: profileError } = profileIds.length
+      ? await admin.from('profiles').select('id,full_name,role').eq('school_id', schoolId).in('id', profileIds)
+      : { data: [], error: null }
+    if (profileError) return json({ error: 'Could not load staff names: ' + profileError.message }, 500)
+    const profileMap = new Map((profiles ?? []).map(profile => [profile.id, profile]))
+    return json({ success: true, requests: (requests ?? []).map(row => ({ ...row, staff: profileMap.get(row.profile_id) ?? null })) })
+  }
+
+  if (action === 'review_leave_request') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    const requestId = typeof body.request_id === 'string' ? body.request_id : ''
+    const status = body.status === 'approved' || body.status === 'rejected' ? body.status : ''
+    const reviewNote = typeof body.review_note === 'string' ? body.review_note.trim() : ''
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    if (!uuidPattern.test(schoolId) || !uuidPattern.test(requestId)) return json({ error: 'Choose a valid school and leave request.' }, 400)
+    if (!status) return json({ error: 'Choose approve or reject.' }, 400)
+    if (reviewNote.length > 2000) return json({ error: 'Review note must be 2,000 characters or fewer.' }, 400)
+    const { data: pending, error: lookupError } = await admin.from('staff_leave_requests')
+      .select('id,profile_id,leave_type,starts_on,ends_on,status')
+      .eq('id', requestId).eq('school_id', schoolId).maybeSingle()
+    if (lookupError || !pending) return json({ error: 'Leave request was not found in the selected school.' }, 404)
+    if (pending.status !== 'pending') return json({ error: 'Only pending leave requests can be reviewed.' }, 409)
+    const reviewedAt = new Date().toISOString()
+    const { data: updated, error: updateError } = await admin.from('staff_leave_requests')
+      .update({ status, reviewed_by: auth.user.id, reviewed_at: reviewedAt, review_note: reviewNote || null })
+      .eq('id', requestId).eq('school_id', schoolId).eq('status', 'pending')
+      .select('id,status,reviewed_at,review_note').maybeSingle()
+    if (updateError || !updated) return json({ error: 'Leave request could not be updated: ' + (updateError?.message ?? 'It may already have been reviewed.') }, 409)
+    const { error: auditError } = await admin.from('audit_logs').insert({
+      school_id: schoolId, actor_user_id: auth.user.id, action: 'platform_leave_' + status,
+      entity_type: 'staff_leave_request', entity_id: requestId,
+      details: { profile_id: pending.profile_id, leave_type: pending.leave_type, starts_on: pending.starts_on, ends_on: pending.ends_on, review_note: reviewNote || null, source: 'super_admin_workspace' },
+    })
+    if (auditError) {
+      await admin.from('staff_leave_requests').update({ status: 'pending', reviewed_by: null, reviewed_at: null, review_note: null }).eq('id', requestId).eq('school_id', schoolId).eq('status', status).eq('reviewed_by', auth.user.id)
+      return json({ error: 'The review was rolled back because its audit record could not be written.' }, 500)
+    }
+    return json({ success: true, request: updated })
+  }
+
   if (action === 'list_announcements') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) {
