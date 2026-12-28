@@ -23,9 +23,13 @@ export default function LibraryWorkspace({schoolId,fullName}:{schoolId:string;fu
    supabase.from('students').select('id,admission_number,first_name,last_name').eq('school_id',schoolId).order('first_name').limit(2000),
    supabase.from('library_loans').select('id,book_id,student_id,issued_at,due_on,returned_at,status,notes').eq('school_id',schoolId).order('issued_at',{ascending:false}).limit(2000)
   ])
-  const failed=bookResult.error||studentResult.error||loanResult.error
-  if(failed)setError(failed.message)
-  else {setBooks((bookResult.data??[]) as Book[]);setStudents((studentResult.data??[]) as Student[]);setLoans((loanResult.data??[]) as Loan[])}
+  if(bookResult.error||studentResult.error){setError((bookResult.error||studentResult.error)!.message)}
+  else {
+   setBooks((bookResult.data??[]) as Book[])
+   setStudents((studentResult.data??[]) as Student[])
+   setLoans((loanResult.data??[]) as Loan[])
+   if(loanResult.error)setError('Book catalogue is available. Issue and return tracking will activate after the library circulation database migration is deployed.')
+  }
   setLoading(false)
  },[schoolId])
  useEffect(()=>{void load()},[load])
