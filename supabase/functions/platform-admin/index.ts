@@ -305,6 +305,35 @@ Deno.serve(async (request) => {
     return json({ success: true, request: updated })
   }
 
+  if (action === 'list_parent_teacher_conversations') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    const { data: conversations, error } = await admin.from('parent_teacher_conversations')
+      .select('id,student_id,parent_profile_id,teacher_profile_id,subject,status,created_at,updated_at')
+      .eq('school_id', schoolId).order('updated_at', { ascending: false }).limit(100)
+    if (error) return json({ error: 'Could not load parent-teacher conversation register: ' + error.message }, 500)
+    const studentIds = [...new Set((conversations ?? []).map(row => row.student_id))]
+    const profileIds = [...new Set((conversations ?? []).flatMap(row => [row.parent_profile_id, row.teacher_profile_id]))]
+    const conversationIds = (conversations ?? []).map(row => row.id)
+    const [studentsResult, profilesResult, messagesResult] = await Promise.all([
+      studentIds.length ? admin.from('students').select('id,first_name,last_name,admission_number').eq('school_id', schoolId).in('id', studentIds) : Promise.resolve({ data: [], error: null }),
+      profileIds.length ? admin.from('profiles').select('id,full_name,role').eq('school_id', schoolId).in('id', profileIds) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? admin.from('parent_teacher_messages').select('conversation_id').eq('school_id', schoolId).in('conversation_id', conversationIds).limit(10000) : Promise.resolve({ data: [], error: null }),
+    ])
+    const failed = [studentsResult, profilesResult, messagesResult].find(result => result.error)
+    if (failed?.error) return json({ error: 'Could not load conversation register details: ' + failed.error.message }, 500)
+    const studentMap = new Map((studentsResult.data ?? []).map(row => [row.id, row]))
+    const profileMap = new Map((profilesResult.data ?? []).map(row => [row.id, row]))
+    const messageCounts = new Map<string, number>()
+    for (const message of messagesResult.data ?? []) messageCounts.set(message.conversation_id, (messageCounts.get(message.conversation_id) ?? 0) + 1)
+    if (!(await auditPlatformRead(schoolId, 'platform_parent_teacher_conversations_viewed', 'parent_teacher_conversation', conversations?.length ?? 0))) return json({ error: 'Conversation register access could not be audit logged.' }, 500)
+    return json({ success: true, conversations: (conversations ?? []).map(row => ({
+      id: row.id, subject: row.subject, status: row.status, created_at: row.created_at, updated_at: row.updated_at,
+      student: studentMap.get(row.student_id) ?? null, parent: profileMap.get(row.parent_profile_id) ?? null,
+      teacher: profileMap.get(row.teacher_profile_id) ?? null, message_count: messageCounts.get(row.id) ?? 0,
+    })) })
+  }
+
   if (action === 'list_announcements') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) {
