@@ -256,3 +256,28 @@ export function SubscriptionBillingWorkspace({fullName}:{fullName:string}) {
     <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Invoices and transactions</h2><p>{invoices.length} invoices · {transactions.length} payment records</p></div></div><div className="table-scroll"><table><thead><tr><th>SCHOOL</th><th>INVOICE</th><th>PERIOD</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody>{invoices.map(i=><tr key={i.id}><td>{schoolName(i.school_id)}</td><td>{i.invoice_number}</td><td>{i.period_start} – {i.period_end}</td><td>₹{Number(i.total_amount).toLocaleString('en-IN')}</td><td>{i.status}</td></tr>)}</tbody></table>{loading&&<div className="empty-state">Loading billing records…</div>}{!loading&&!invoices.length&&<div className="empty-state">No subscription invoices yet.</div>}</div></section>
   </main>
 }
+
+type PlatformSection='overview'|'academics'|'finance'|'hr'|'transport'|'library'|'communication'|'reports'
+export function PlatformDepartmentWorkspace({section,fullName}:{section:PlatformSection;fullName:string}) {
+  const [rows,setRows]=useState<any[]>([])
+  const [loading,setLoading]=useState(true),[error,setError]=useState('')
+  const load=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{section}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setRows(data?.schools??[])
+    setLoading(false)
+  },[section])
+  useEffect(()=>{void load()},[load])
+  const metricKeys=Object.keys(rows[0]?.metrics??{})
+  const titles:Record<PlatformSection,string>={overview:'Platform overview',academics:'Academic operations',finance:'Finance operations',hr:'HR & payroll operations',transport:'Transport operations',library:'Library operations',communication:'Communication operations',reports:'Platform reports'}
+  const labels:Record<string,string>={students:'Students',profiles:'Staff profiles',attendance_records:'Attendance records',exams:'Exams',fee_invoices:'Fee invoices',transport_student_assignments:'Transport assignments',library_books:'Library books',staff_leave_requests:'Leave requests',homework_assignments:'Homework',parent_teacher_conversations:'Parent conversations',classes:'Classes',subjects:'Subjects',exam_marks:'Exam marks',fee_payments:'Fee payments',staff_salary_profiles:'Salary profiles',payroll_runs:'Payroll runs',transport_routes:'Routes',transport_vehicles:'Vehicles',school_announcements:'Announcements',parent_teacher_messages:'Messages'}
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SUPER ADMIN</div><h1>{titles[section]}</h1><p>Welcome, {fullName}. Secure cross-school operational summaries.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}
+    <section className="panel admissions-panel"><div className="panel-heading"><div><h2>School-level metrics</h2><p>Aggregated counts only. Individual student, parent and staff records remain protected inside each school workspace.</p></div><strong>{rows.length} schools</strong></div>
+      <div className="table-scroll"><table><thead><tr><th>SCHOOL</th><th>STATUS</th><th>PLAN</th><th>SUBSCRIPTION</th>{metricKeys.map(k=><th key={k}>{labels[k]??k}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.school_id}><td><strong>{r.school_name}</strong><div className="student-count">{r.school_code??''}</div></td><td>{r.school_status}</td><td>{r.subscription_plan}</td><td>{r.subscription_status}</td>{metricKeys.map(k=><td key={k}>{Number(r.metrics[k]??0).toLocaleString('en-IN')}</td>)}</tr>)}</tbody></table>{loading&&<div className="empty-state">Loading secure platform summaries…</div>}{!loading&&!rows.length&&!error&&<div className="empty-state">No schools are registered yet.</div>}</div>
+    </section>
+  </main>
+}
