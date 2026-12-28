@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useState} from 'react'
 import {CalendarCheck,LogOut,RefreshCw,WalletCards} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 import AnnouncementsWorkspace from '../communication/AnnouncementsWorkspace'
@@ -19,7 +19,7 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
  const [years,setYears]=useState<Label[]>([]),[classes,setClasses]=useState<Label[]>([]),[sections,setSections]=useState<Label[]>([])
  const [examResults,setExamResults]=useState<ExamResult[]>([]),[timetable,setTimetable]=useState<TimetableSlot[]>([]),[books,setBooks]=useState<Book[]>([])
  const [loading,setLoading]=useState(true),[error,setError]=useState('')
- async function load(){
+ const load=useCallback(async()=>{
   if(!supabase)return
   setLoading(true);setError('')
   const {data:auth}=await supabase.auth.getUser()
@@ -52,8 +52,8 @@ export default function StudentParentPortal({schoolId,fullName,role}:{schoolId:s
   if(bookData.error)setError(bookData.error.message)
   setStudents((s.data??[]) as Student[]);setEnrollments((e.data??[]) as Enrollment[]);setInvoices(inv);setPayments((p??[]) as Payment[]);setAttendance((a.data??[]) as Attendance[]);setExamResults((resultsData.data??[]) as ExamResult[]);setTimetable((timetableData.data??[]) as TimetableSlot[]);setBooks((bookData.data??[]) as Book[]);setYears((y.data??[]) as Label[]);setClasses((c.data??[]) as Label[]);setSections((se.data??[]) as Label[])
   setLoading(false)
- }
- useEffect(()=>{void load()},[schoolId,role])
+ },[schoolId,role])
+ useEffect(()=>{void load()},[load])
  const paid:Record<string,number>={};payments.forEach(p=>paid[p.invoice_id]=(paid[p.invoice_id]||0)+Number(p.amount))
  return <><nav className="school-workspace-nav"><div className="school-nav-brand"><strong>SoulNova</strong><small>{role} portal</small></div><div className="school-nav-links"><a href={'#portal-profile-'+(students[0]?.id??'profile')}>Dashboard</a><a href={'#portal-timetable-'+(students[0]?.id??'profile')}>Timetable</a><a href={'#portal-fees-'+(students[0]?.id??'profile')}>Fee payments</a><a href={'#portal-results-'+(students[0]?.id??'profile')}>Exam results</a><a href={'#portal-library-'+(students[0]?.id??'profile')}>Library</a><a href={'#portal-attendance-'+(students[0]?.id??'profile')}>Attendance</a><a href="#portal-notices">Notices</a></div><button className="secondary-button school-nav-logout" onClick={()=>void supabase?.auth.signOut()}>Sign out</button></nav><div className="workspace-topbar"><div><span className="workspace-topbar-title">{role==='parent'?'Parent portal':'Student portal'}</span><span className="workspace-topbar-subtitle">School information and services</span></div><div className="workspace-topbar-user"><span>{fullName}</span><span className="workspace-avatar">{fullName.slice(0,1).toUpperCase()}</span></div></div><main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • {role.toUpperCase()} PORTAL</div><h1>{role==='parent'?'Family dashboard':'Student dashboard'}</h1><p>Welcome, {fullName}. Your verified linked records.</p></div><div className="admissions-actions"><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button><button className="secondary-button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={15}/> Sign out</button></div></header>
  {error&&<div className="wizard-error" role="alert">{error}</div>}
