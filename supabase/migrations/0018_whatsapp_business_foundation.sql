@@ -133,8 +133,10 @@ for select to authenticated using (
   )
 );
 
--- An absent transition creates one idempotent message per linked, opted-in,
--- verified parent only when the school's sender and approved template are ready.
+-- The first absent transition creates one idempotent message per linked,
+-- opted-in, verified parent only when the school's sender and approved template
+-- are ready. Correcting the record cancels queued alerts; re-marking the same
+-- record absent does not generate a second alert.
 create or replace function public.enqueue_whatsapp_absence_alert()
 returns trigger
 language plpgsql
@@ -147,8 +149,25 @@ declare
   template_row record;
   consent_row record;
 begin
-  if new.status = 'absent'
-     and (tg_op = 'INSERT' or old.status is distinct from 'absent') then
+  if tg_op = 'INSERT' then
+    if new.status <> 'absent' then
+      return new;
+    end if;
+  elsif tg_op = 'UPDATE' then
+    if new.status = 'absent' and old.status is distinct from 'absent' then
+      -- Queue one alert for this attendance record's first absent transition.
+      null;
+    elsif old.status = 'absent' and new.status <> 'absent' then
+      update public.whatsapp_message_outbox
+         set status = 'cancelled', updated_at = now()
+       where school_id = new.school_id
+         and event_key like 'absence:' || new.id::text || ':%'
+         and status = 'queued';
+      return new;
+    else
+      return new;
+    end if;
+  end if;
 
     select concat_ws(' ', s.first_name, s.last_name), sc.display_name
       into student_label, school_label
@@ -203,12 +222,6 @@ begin
       end loop;
     end if;
 
-  elsif tg_op = 'UPDATE' and old.status = 'absent' and new.status <> 'absent' then
-    update public.whatsapp_message_outbox
-       set status = 'cancelled', updated_at = now()
-     where school_id = new.school_id
-       and event_key like 'absence:' || new.id::text || ':%'
-       and status = 'queued';
   end if;
 
   return new;
@@ -222,7 +235,7 @@ after insert or update of status on public.attendance_records
 for each row execute function public.enqueue_whatsapp_absence_alert();
 
 comment on table public.whatsapp_school_integrations is
-  'Server-only Meta WhatsApp Cloud API integration; credentials are authenticated-encrypted ciphertext, never browser-readable.';
+  'Server-only Meta WhatsApp Cloud API integration; credential payload must be AES-256-GCM encrypted by the server before storage and is never browser-readable.';
 comment on table public.whatsapp_parent_consents is
   'School-scoped parent WhatsApp consent and phone verification state. Only verified opt-ins may receive business messages.';
 comment on table public.whatsapp_message_outbox is
