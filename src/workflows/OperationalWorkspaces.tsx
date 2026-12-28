@@ -37,6 +37,10 @@ export function TransportAssignmentsWorkspace({ schoolId, fullName }: Props) {
       setError('This student already has an active transport assignment. Deactivate it before assigning another route.')
       return
     }
+    if(!routes.some(route=>route.id===form.route&&route.is_active)){
+      setError('Choose an active route from this school.')
+      return
+    }
     if(form.vehicle){
       const vehicle=vehicles.find(v=>v.id===form.vehicle)
       if(!vehicle||vehicle.status!=='active'){setError('Choose an active vehicle.');return}
@@ -156,10 +160,13 @@ export function HomeworkWorkspace({schoolId,fullName}:{schoolId:string;fullName:
   }
   async function grade(id:string){
     if(!supabase)return
-    const marks=window.prompt('Enter marks obtained');if(marks===null)return
+    const marks=window.prompt('Enter marks obtained (numbers only)');if(marks===null)return
+    const normalized=marks.trim()
+    const numericMarks=Number(normalized)
+    if(!normalized||!Number.isFinite(numericMarks)||numericMarks<0){setError('Enter a valid non-negative mark.');return}
     const feedback=window.prompt('Feedback (optional)')??''
     const {data:auth}=await supabase.auth.getUser();if(!auth.user)return
-    const {error:e}=await supabase.from('homework_submissions').update({marks_obtained:Number(marks),feedback,status:'graded',graded_by:auth.user.id,graded_at:new Date().toISOString()}).eq('id',id)
+    const {error:e}=await supabase.from('homework_submissions').update({marks_obtained:numericMarks,feedback:feedback.trim()||null,status:'graded',graded_by:auth.user.id,graded_at:new Date().toISOString()}).eq('id',id)
     if(e)setError(e.message);else{setNotice('Submission graded.');await load()}
   }
   return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • TEACHER WORKSPACE</div><h1>Homework & assignments</h1><p>Welcome, {fullName}. Publish tasks to your assigned classes and review submissions.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
