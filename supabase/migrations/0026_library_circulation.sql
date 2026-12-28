@@ -84,21 +84,23 @@ begin
       set available_copies=available_copies-1, updated_at=now()
       where id=new.book_id and school_id=new.school_id;
     return new;
-  elsif tg_op='UPDATE' and old.status='issued' and new.status in ('returned','lost') then
-    if new.returned_at is null then
-      raise exception 'Return timestamp is required when closing a loan.';
-    end if;
+  elsif tg_op='UPDATE' then
     if new.book_id <> old.book_id or new.school_id <> old.school_id or new.student_id <> old.student_id then
       raise exception 'A loan cannot be reassigned after issue.';
     end if;
-    if new.status='returned' then
-      update public.library_books
-        set available_copies=least(total_copies,available_copies+1), updated_at=now()
-        where id=old.book_id and school_id=old.school_id;
+    if old.status='issued' and new.status in ('returned','lost') then
+      if new.returned_at is null then
+        raise exception 'Return timestamp is required when closing a loan.';
+      end if;
+      if new.status='returned' then
+        update public.library_books
+          set available_copies=least(total_copies,available_copies+1), updated_at=now()
+          where id=old.book_id and school_id=old.school_id;
+      end if;
+    elsif new.status <> old.status then
+      raise exception 'Invalid library loan status transition.';
     end if;
     return new;
-  elsif tg_op='UPDATE' and new.status <> old.status then
-    raise exception 'Invalid library loan status transition.';
   end if;
   return new;
 end;
