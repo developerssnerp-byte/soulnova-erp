@@ -115,76 +115,89 @@ export default function SchoolRegistrationWizard({ onClose }: Props) {
 
     setSubmitting(true)
     setError('')
-    const workingDays = form.workingDays.includes('–')
-      ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
-      : splitList(form.workingDays)
-    const payload = {
-      basic: {
-        officialName: form.officialName,
-        displayName: form.displayName,
-        schoolType: form.schoolType.toLowerCase(),
-        board: form.board,
-        establishedYear: null,
-        registrationNumber: form.registrationNumber,
-        affiliationNumber: form.affiliationNumber,
-        website: form.website,
-        email: form.email,
-        phone: form.phone,
-      },
-      address: {
-        country: form.country,
-        state: form.state,
-        district: form.district,
-        city: form.city,
-        addressLine: form.address,
-        postalCode: form.postalCode,
-        timezone: 'Asia/Kolkata',
-      },
-      contacts: {
-        management: { name: form.managementName, designation: 'Correspondent / Chairman', email: form.managementEmail, phone: '' },
-        principal: { name: form.principalName, designation: 'Principal', email: form.principalEmail, phone: '' },
-        office: { name: 'School Office', designation: 'Office contact', email: form.email, phone: form.officePhone || form.phone },
-      },
-      academics: {
-        academicYear: form.academicYear,
-        classes: splitList(form.classes),
-        sections: splitList(form.sections),
-        mediumOfInstruction: form.medium,
-        workingDays,
-        schoolStartTime: form.startTime,
-        schoolEndTime: form.endTime,
-        estimatedStudents: optionalNumber(form.studentEstimate),
-        estimatedTeachers: optionalNumber(form.teacherEstimate),
-        estimatedStaff: optionalNumber(form.staffEstimate),
-        campusCount: Number(form.campuses) || 1,
-      },
-      modules: selectedModules,
-      subscription: {
-        planId: form.plan.toLowerCase(),
-        startsOn: form.startDate,
-        endsOn: form.endDate,
-        studentLimit: Number(form.studentLimit),
-        status: 'trial',
-      },
-      schoolAdmin: {
-        fullName: form.adminName,
-        email: form.adminEmail,
-        phone: form.adminPhone,
-      },
-    }
+    try {
+      // Refresh the Supabase session before calling the protected Edge Function.
+      // This prevents a revoked/stale access token from being sent to register-school.
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+      if (refreshError || !refreshed.session) {
+        setError('Your sign-in session has expired. Sign out, sign in again as Super Admin, and retry school registration.')
+        return
+      }
 
-    const { data, error: invokeError } = await supabase.functions.invoke('register-school', { body: payload })
-    setSubmitting(false)
-    if (invokeError) {
-      setError(invokeError.message || 'School registration failed. Please try again.')
-      return
+      const workingDays = form.workingDays.includes('–')
+        ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+        : splitList(form.workingDays)
+      const payload = {
+        basic: {
+          officialName: form.officialName,
+          displayName: form.displayName,
+          schoolType: form.schoolType.toLowerCase(),
+          board: form.board,
+          establishedYear: null,
+          registrationNumber: form.registrationNumber,
+          affiliationNumber: form.affiliationNumber,
+          website: form.website,
+          email: form.email,
+          phone: form.phone,
+        },
+        address: {
+          country: form.country,
+          state: form.state,
+          district: form.district,
+          city: form.city,
+          addressLine: form.address,
+          postalCode: form.postalCode,
+          timezone: 'Asia/Kolkata',
+        },
+        contacts: {
+          management: { name: form.managementName, designation: 'Correspondent / Chairman', email: form.managementEmail, phone: '' },
+          principal: { name: form.principalName, designation: 'Principal', email: form.principalEmail, phone: '' },
+          office: { name: 'School Office', designation: 'Office contact', email: form.email, phone: form.officePhone || form.phone },
+        },
+        academics: {
+          academicYear: form.academicYear,
+          classes: splitList(form.classes),
+          sections: splitList(form.sections),
+          mediumOfInstruction: form.medium,
+          workingDays,
+          schoolStartTime: form.startTime,
+          schoolEndTime: form.endTime,
+          estimatedStudents: optionalNumber(form.studentEstimate),
+          estimatedTeachers: optionalNumber(form.teacherEstimate),
+          estimatedStaff: optionalNumber(form.staffEstimate),
+          campusCount: Number(form.campuses) || 1,
+        },
+        modules: selectedModules,
+        subscription: {
+          planId: form.plan.toLowerCase(),
+          startsOn: form.startDate,
+          endsOn: form.endDate,
+          studentLimit: Number(form.studentLimit),
+          status: 'trial',
+        },
+        schoolAdmin: {
+          fullName: form.adminName,
+          email: form.adminEmail,
+          phone: form.adminPhone,
+        },
+      }
+
+      const { data, error: invokeError } = await supabase.functions.invoke('register-school', { body: payload })
+      if (invokeError) {
+        setError(invokeError.message || 'School registration failed. Please try again.')
+        return
+      }
+      if (data?.error || !data?.success) {
+        setError(data?.error || 'The registration service returned an unexpected response.')
+        return
+      }
+      setResult(data as RegistrationResult)
+      setSubmitted(true)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'School registration failed. Please try again.')
+    } finally {
+      setSubmitting(false)
     }
-    if (data?.error || !data?.success) {
-      setError(data?.error || 'The registration service returned an unexpected response.')
-      return
-    }
-    setResult(data as RegistrationResult)
-    setSubmitted(true)
   }
 
   if (submitted) return (
