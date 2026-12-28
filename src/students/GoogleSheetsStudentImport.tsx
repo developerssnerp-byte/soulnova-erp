@@ -55,19 +55,30 @@ export default function GoogleSheetsStudentImport({schoolId,onComplete,onClose}:
    const existingSet=new Set((existing??[]).map(x=>x.admission_number.toLowerCase()))
    const duplicates=rows.filter(r=>existingSet.has(r.admission_number.toLowerCase()))
    if(duplicates.length)throw new Error(`${duplicates.length} admission number(s) already exist in this school: ${duplicates.slice(0,5).map(x=>x.admission_number).join(', ')}. Remove or correct them in the sheet and reload.`)
-   let imported=0
-   for(let i=0;i<rows.length;i+=50){
-    const chunk=rows.slice(i,i+50)
-    const records=chunk.map(r=>({school_id:schoolId,admission_number:r.admission_number,first_name:r.first_name,last_name:r.last_name||null,date_of_birth:r.date_of_birth||null,gender:r.gender||null,email:r.email||null,phone:r.phone||null,address:r.address||null,guardian_name:r.guardian_name||null,guardian_phone:r.guardian_phone||null,admission_date:r.admission_date||undefined}))
-    const {data:created,error:createError}=await supabase.from('students').insert(records).select('id,admission_number')
-    if(createError)throw new Error(`Student insert stopped after ${imported} row(s): ${createError.message}`)
-    const rollByAdmission=new Map(chunk.map(r=>[r.admission_number,r.roll_number]))
-    const enrollments=(created??[]).map(s=>({school_id:schoolId,student_id:s.id,academic_year_id:yearId,class_id:classId,section_id:sectionId||null,roll_number:rollByAdmission.get(s.admission_number)||null}))
-    const {error:enrollError}=await supabase.from('student_enrollments').insert(enrollments)
-    if(enrollError)throw new Error(`Students created: ${imported+created!.length}. Enrollment stopped: ${enrollError.message}. Contact your administrator before retrying to avoid duplicates.`)
-    imported+=created?.length??0
-   }
-   setDone(true);setMessage(`Successfully imported and enrolled ${imported} students.`);onComplete()
+   const {data:imported,error:importError}=await supabase.rpc('import_students_with_enrollments',{
+    p_school_id:schoolId,
+    p_academic_year_id:yearId,
+    p_class_id:classId,
+    p_section_id:sectionId||null,
+    p_students:rows.map(r=>({
+     admission_number:r.admission_number,
+     first_name:r.first_name,
+     last_name:r.last_name||null,
+     date_of_birth:r.date_of_birth||null,
+     gender:r.gender||null,
+     email:r.email||null,
+     phone:r.phone||null,
+     address:r.address||null,
+     guardian_name:r.guardian_name||null,
+     guardian_phone:r.guardian_phone||null,
+     admission_date:r.admission_date||null,
+     roll_number:r.roll_number||null
+    }))
+   })
+   if(importError)throw new Error(importError.message)
+   const importedCount=Number(imported??0)
+   if(importedCount!==rows.length)throw new Error('The server returned an unexpected import count. Refresh the student list before retrying.')
+   setDone(true);setMessage(`Successfully imported and enrolled ${importedCount} students in one atomic transaction.`);onComplete()
   }catch(e){setError(e instanceof Error?e.message:'Import failed.')}finally{setBusy(false)}
  }
  return <section className="panel admissions-panel"><div className="panel-heading"><div><h2><FileSpreadsheet size={19} style={{verticalAlign:'middle',marginRight:8}}/>Google Sheets bulk import</h2><p>Import student records into this school after reviewing the spreadsheet.</p></div><button className="secondary-button" onClick={onClose}>Close</button></div>
