@@ -40,7 +40,7 @@ Deno.serve(async (request) => {
   if (!allowed.has(requestedSection)) return json({ error: 'Unsupported platform section.' }, 400)
 
   const { data: schools, error: schoolError } = await admin.from('schools')
-    .select('id,official_name,display_name,school_code,school_status,subscription_plan,subscription_status')
+    .select('id,official_name,display_name,school_code,school_status')
     .order('official_name').limit(500)
   if (schoolError) return json({ error: 'Could not load platform schools: ' + schoolError.message }, 500)
 
@@ -69,8 +69,6 @@ Deno.serve(async (request) => {
         school_name: school.display_name || school.official_name,
         school_code: school.school_code,
         school_status: school.school_status,
-        subscription_plan: school.subscription_plan,
-        subscription_status: school.subscription_status,
         metrics: Object.fromEntries(counts),
       }
     }))
