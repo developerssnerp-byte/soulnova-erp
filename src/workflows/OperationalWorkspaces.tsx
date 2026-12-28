@@ -33,6 +33,19 @@ export function TransportAssignmentsWorkspace({ schoolId, fullName }: Props) {
     e.preventDefault();if(!supabase)return
     const student=roster.find(x=>x.student_id===form.student)
     if(!student){setError('Select an enrolled student.');return}
+    if(rows.some(a=>a.student_id===student.student_id&&a.is_active)){
+      setError('This student already has an active transport assignment. Deactivate it before assigning another route.')
+      return
+    }
+    if(form.vehicle){
+      const vehicle=vehicles.find(v=>v.id===form.vehicle)
+      if(!vehicle){setError('Choose an active vehicle.');return}
+      const occupied=rows.filter(a=>a.vehicle_id===vehicle.id&&a.is_active).length
+      if(occupied>=vehicle.capacity){
+        setError('This vehicle has reached its capacity of '+vehicle.capacity+' students.')
+        return
+      }
+    }
     const {data:auth}=await supabase.auth.getUser()
     if(!auth.user){setError('Your session has expired.');return}
     setSaving(true);setError('');setNotice('')
@@ -55,7 +68,7 @@ export function TransportAssignmentsWorkspace({ schoolId, fullName }: Props) {
       <form className="admission-form" onSubmit={submit}>
         <label className="wizard-field">Student<select required value={form.student} onChange={e=>setForm({...form,student:e.target.value})}><option value="">Select student</option>{roster.map(s=><option key={s.student_id} value={s.student_id}>{s.first_name} {s.last_name??''} · {s.admission_number} · {s.class_name}</option>)}</select></label>
         <label className="wizard-field">Route<select required value={form.route} onChange={e=>setForm({...form,route:e.target.value,vehicle:''})}><option value="">Select route</option>{routes.map(r=><option key={r.id} value={r.id}>{r.route_code} · {r.route_name}</option>)}</select></label>
-        <label className="wizard-field">Vehicle<select value={form.vehicle} onChange={e=>setForm({...form,vehicle:e.target.value})}><option value="">No vehicle selected</option>{vehicles.filter(v=>!v.route_id||v.route_id===form.route).map(v=><option key={v.id} value={v.id}>{v.registration_number} · {v.capacity} seats</option>)}</select></label>
+        <label className="wizard-field">Vehicle<select value={form.vehicle} onChange={e=>setForm({...form,vehicle:e.target.value})}><option value="">No vehicle selected</option>{vehicles.filter(v=>!v.route_id||v.route_id===form.route).map(v=>{const occupied=rows.filter(a=>a.vehicle_id===v.id&&a.is_active).length;return <option key={v.id} value={v.id} disabled={occupied>=v.capacity}>{v.registration_number} · {Math.max(0,v.capacity-occupied)} seats left</option>})}</select></label>
         <label className="wizard-field">Pickup point<input required value={form.pickup} onChange={e=>setForm({...form,pickup:e.target.value})}/></label>
         <label className="wizard-field">Drop-off point<input value={form.dropoff} onChange={e=>setForm({...form,dropoff:e.target.value})}/></label>
         <label className="wizard-field">Start date<input type="date" required value={form.starts} onChange={e=>setForm({...form,starts:e.target.value})}/></label>
@@ -85,7 +98,11 @@ export function LeaveManagementWorkspace({schoolId,fullName}:{schoolId:string;fu
   async function submit(e:FormEvent){
     e.preventDefault();if(!supabase)return
     const {data:auth}=await supabase.auth.getUser();if(!auth.user){setError('Session expired.');return}
+    if(!form.start||!form.end||form.end<form.start){setError('Choose a valid leave date range.');return}
     setSaving(true);setError('');setNotice('')
+    const {data:overlap,error:overlapError}=await supabase.from('staff_leave_requests').select('id').eq('school_id',schoolId).eq('profile_id',auth.user.id).in('status',['pending','approved']).lte('starts_on',form.end).gte('ends_on',form.start).limit(1)
+    if(overlapError){setSaving(false);setError(overlapError.message);return}
+    if(overlap?.length){setSaving(false);setError('You already have a pending or approved leave request that overlaps these dates.');return}
     const {error:e2}=await supabase.from('staff_leave_requests').insert({school_id:schoolId,profile_id:auth.user.id,leave_type:form.type,starts_on:form.start,ends_on:form.end,reason:form.reason.trim()||null})
     setSaving(false);if(e2){setError(e2.message);return}
     setNotice('Leave request submitted.');setForm({type:'Casual leave',start:'',end:'',reason:''});await load()
