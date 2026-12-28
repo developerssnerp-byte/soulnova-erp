@@ -299,6 +299,7 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const [leaveRequests,setLeaveRequests]=useState<any[]>([])
   const [transportAssignments,setTransportAssignments]=useState<any[]>([])
   const [libraryLoans,setLibraryLoans]=useState<any[]>([])
+  const [feeInvoices,setFeeInvoices]=useState<any[]>([])
   const [reviewNote,setReviewNote]=useState('')
   const [saving,setSaving]=useState(false)
   const [form,setForm]=useState({title:'',body:'',audience:announcementAudiences.map(([role])=>role),status:'draft' as 'draft'|'published'})
@@ -316,6 +317,14 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     setLoading(false)
   },[section])
   useEffect(()=>{void load()},[load])
+  const loadFeeLedger=useCallback(async()=>{
+    if(!supabase||section!=='finance'||!selectedSchool){setFeeInvoices([]);return}
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_school_fee_ledger',school_id:selectedSchool}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setFeeInvoices(data?.invoices??[])
+  },[section,selectedSchool])
+  useEffect(()=>{void loadFeeLedger()},[loadFeeLedger])
   const loadLibraryLoans=useCallback(async()=>{
     if(!supabase||section!=='library'||!selectedSchool){setLibraryLoans([]);return}
     const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_library_loans',school_id:selectedSchool}})
@@ -410,6 +419,11 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const selectedName=rows.find(row=>row.school_id===selectedSchool)?.school_name??'Selected school'
   return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SUPER ADMIN</div><h1>{titles[section]}</h1><p>Welcome, {fullName}. Cross-school operations with server-side Super Admin authorization and audit logging.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
     {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    {section==='finance'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>School fee ledger</h2><p>Read-only cross-school fee invoice and receipt visibility. School accountants retain responsibility for recording and correcting payments. Platform subscription billing remains postponed.</p></div></div>
+      <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
+      <div className="panel-heading" style={{marginTop:20}}><div><h2>Invoices · {selectedName}</h2><p>{feeInvoices.length} latest invoices (maximum 100).</p></div><button className="secondary-button" onClick={()=>void loadFeeLedger()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh ledger</button></div>
+      <div className="table-scroll"><table><thead><tr><th>STUDENT</th><th>INVOICE</th><th>DUE DATE</th><th>AMOUNT</th><th>RECEIVED</th><th>BALANCE</th><th>STATUS</th></tr></thead><tbody>{feeInvoices.map(item=>{const received=item.payments.reduce((total:number,payment:any)=>total+Number(payment.amount),0);const balance=Math.max(0,Number(item.amount)-received);return <tr key={item.id}><td><strong>{item.student?item.student.first_name+' '+(item.student.last_name??''):'Student'}</strong><div className="student-count">{item.student?.admission_number??''}</div></td><td>{item.invoice_number}<div className="student-count">{item.title}</div></td><td>{item.due_date}</td><td>₹{Number(item.amount).toLocaleString('en-IN')}</td><td>₹{received.toLocaleString('en-IN')}</td><td>₹{balance.toLocaleString('en-IN')}</td><td>{item.status}</td></tr>})}</tbody></table>{!loading&&!feeInvoices.length&&<div className="empty-state">No fee invoices for this school yet.</div>}</div>
+    </section>}
     {section==='library'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>Cross-school library circulation</h2><p>View a school’s issued books, identify overdue loans and record returns. The database copy-counter trigger updates availability; each return is audit logged.</p></div></div>
       <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
       <div className="panel-heading" style={{marginTop:20}}><div><h2>Circulation register · {selectedName}</h2><p>{libraryLoans.filter(item=>item.status==='issued').length} currently issued · {libraryLoans.filter(item=>item.status==='issued'&&item.due_on<new Date().toISOString().slice(0,10)).length} overdue.</p></div><button className="secondary-button" onClick={()=>void loadLibraryLoans()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh list</button></div>
