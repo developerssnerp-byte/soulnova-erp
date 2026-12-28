@@ -1,4 +1,7 @@
 -- SoulNova library circulation: issue, return and overdue tracking.
+alter table public.library_books
+  add constraint library_books_id_school_unique unique (id,school_id);
+
 create table if not exists public.library_loans (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
