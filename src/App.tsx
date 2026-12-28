@@ -30,8 +30,8 @@ const navigation = [
   { label: 'Security & Audit', icon: ShieldCheck },
 ]
 
-export default function App({ fullName = 'Super Admin' }: { fullName?: string }) {
-  const [active, setActive] = useState('Overview')
+export default function App({ fullName = 'Super Admin', initialSection = 'Overview' }: { fullName?: string; initialSection?: string }) {
+  const [active, setActive] = useState(initialSection)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [showSchoolWizard, setShowSchoolWizard] = useState(false)
