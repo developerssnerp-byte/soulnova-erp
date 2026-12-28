@@ -297,6 +297,7 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const [selectedSchool,setSelectedSchool]=useState('')
   const [announcements,setAnnouncements]=useState<any[]>([])
   const [leaveRequests,setLeaveRequests]=useState<any[]>([])
+  const [payrollRuns,setPayrollRuns]=useState<any[]>([])
   const [transportAssignments,setTransportAssignments]=useState<any[]>([])
   const [libraryLoans,setLibraryLoans]=useState<any[]>([])
   const [feeInvoices,setFeeInvoices]=useState<any[]>([])
@@ -376,6 +377,14 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     await loadTransportAssignments()
     await load()
   }
+  const loadPayrollRuns=useCallback(async()=>{
+    if(!supabase||section!=='hr'||!selectedSchool){setPayrollRuns([]);return}
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_school_payroll',school_id:selectedSchool}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setPayrollRuns(data?.payroll_runs??[])
+  },[section,selectedSchool])
+  useEffect(()=>{void loadPayrollRuns()},[loadPayrollRuns])
   const loadLeaveRequests=useCallback(async()=>{
     if(!supabase||section!=='hr'||!selectedSchool){setLeaveRequests([]);return}
     const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_leave_requests',school_id:selectedSchool}})
@@ -450,6 +459,8 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     </section>}
     {section==='hr'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>Cross-school leave management</h2><p>Review pending staff leave requests in the selected school. Decisions are verified and audit logged server-side.</p></div></div>
       <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
+      <div className="panel-heading" style={{marginTop:20}}><div><h2>Payroll summaries · {selectedName}</h2><p>Read-only payroll run totals. Individual salary records and payment references are not exposed in this platform summary.</p></div><button className="secondary-button" onClick={()=>void loadPayrollRuns()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh payroll</button></div>
+      <div className="table-scroll"><table><thead><tr><th>PAY PERIOD</th><th>PAY DATE</th><th>STAFF</th><th>BASIC + ALLOWANCES</th><th>DEDUCTIONS</th><th>NET PAY</th><th>PAID</th><th>STATUS</th></tr></thead><tbody>{payrollRuns.map(item=><tr key={item.id}><td>{item.period_start} – {item.period_end}</td><td>{item.pay_date}</td><td>{item.staff_count}</td><td>₹{(Number(item.basic_pay)+Number(item.allowances)).toLocaleString('en-IN')}</td><td>₹{Number(item.deductions).toLocaleString('en-IN')}</td><td><strong>₹{Number(item.net_pay).toLocaleString('en-IN')}</strong></td><td>{item.paid_count}/{item.staff_count}</td><td>{item.status}</td></tr>)}</tbody></table>{!loading&&!payrollRuns.length&&<div className="empty-state">No payroll runs for this school yet.</div>}</div>
       <label className="wizard-field">Review note (optional)<input maxLength={2000} value={reviewNote} onChange={event=>setReviewNote(event.target.value)} placeholder="Add a note for the staff member"/></label>
       <div className="panel-heading" style={{marginTop:20}}><div><h2>Staff leave register · {selectedName}</h2><p>{leaveRequests.length} latest requests (maximum 100).</p></div><button className="secondary-button" onClick={()=>void loadLeaveRequests()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh list</button></div>
       <div className="table-scroll"><table><thead><tr><th>STAFF</th><th>LEAVE TYPE</th><th>DATES</th><th>REASON</th><th>STATUS</th><th>REVIEW</th></tr></thead><tbody>{leaveRequests.map(item=><tr key={item.id}><td><strong>{item.staff?.full_name??'Staff member'}</strong><div className="student-count">{item.staff?.role??''}</div></td><td>{item.leave_type}</td><td>{item.starts_on} – {item.ends_on}</td><td>{item.reason??'—'}</td><td>{item.status}</td><td>{item.status==='pending'?<span className="admissions-actions"><button className="secondary-button" disabled={saving} onClick={()=>void reviewLeaveRequest(item.id,'approved')}><Check size={14}/> Approve</button><button className="secondary-button" disabled={saving} onClick={()=>void reviewLeaveRequest(item.id,'rejected')}><X size={14}/> Reject</button></span>:item.review_note??'—'}</td></tr>)}</tbody></table>{!loading&&!leaveRequests.length&&<div className="empty-state">No leave requests for this school yet.</div>}</div>
