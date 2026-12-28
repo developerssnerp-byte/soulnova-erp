@@ -52,6 +52,20 @@ export default function App({ fullName = 'Super Admin' }: { fullName?: string })
     tone: 'blue',
   }))
   const filteredSchools = schools.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
+
+  const roleModules = [
+    { number: '01', label: 'Super Admin', description: 'Platform control, schools, access and system settings', icon: ShieldCheck, target: 'Overview' },
+    { number: '02', label: 'School Admin', description: 'School profile, users, admissions and operations', icon: School, target: 'Schools' },
+    { number: '03', label: 'Principal', description: 'Academic oversight, attendance and school reports', icon: GraduationCap, target: 'Academics' },
+    { number: '04', label: 'Accountant', description: 'Fee collection, invoices and financial records', icon: Wallet, target: 'Finance' },
+    { number: '05', label: 'HR Manager', description: 'Staff directory, HR records and payroll', icon: UserRound, target: 'HR & Payroll' },
+    { number: '06', label: 'Teacher', description: 'Classes, subjects, attendance and examinations', icon: BookOpen, target: 'Academics' },
+    { number: '07', label: 'Student', description: 'Student profiles, learning and results access', icon: GraduationCap, target: 'Users & Roles' },
+    { number: '08', label: 'Parent', description: 'Linked children, notices and parent access', icon: Users, target: 'Users & Roles' },
+    { number: '09', label: 'Librarian', description: 'Library catalogue and circulation operations', icon: BookOpen, target: 'Library' },
+    { number: '10', label: 'Transport Manager', description: 'Routes, vehicles and transport operations', icon: Bus, target: 'Transport' },
+  ]
+
   return (
     <div className="app-shell">
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
@@ -86,6 +100,19 @@ export default function App({ fullName = 'Super Admin' }: { fullName?: string })
           {overview.error && <div className="empty-state" role="alert">Could not load live overview: {overview.error}</div>}
           <section className="metric-grid" aria-label="Platform metrics">
             {metrics.map(m => { const Icon = m.icon; return <article className="metric-card" key={m.label}><div className="metric-top"><span>{m.label}</span><div className="metric-icon"><Icon size={18}/></div></div><div className="metric-value">{m.value}</div><div className="metric-foot"><span className={m.positive ? 'trend-up' : 'trend-down'}>{m.positive ? <ArrowUpRight size={14}/> : <ArrowDownRight size={14}/>} {m.change}</span><span>{m.note}</span></div></article> })}
+          </section>
+          <section className="panel role-modules-panel">
+            <div className="panel-heading">
+              <div><h2>All 10 SoulNova modules</h2><p>One Super Admin workspace to oversee every role and department.</p></div>
+              <span className="module-count">10 MODULES</span>
+            </div>
+            <div className="role-module-grid">
+              {roleModules.map(module => { const Icon = module.icon; return <article className="role-module-card" key={module.number}>
+                <div className="role-module-top"><span>{module.number}</span><div className="role-module-icon"><Icon size={18}/></div></div>
+                <h3>{module.label}</h3><p>{module.description}</p>
+                <button className="role-module-link" onClick={() => setActive(module.target)}>View in workspace <ArrowUpRight size={14}/></button>
+              </article> })}
+            </div>
           </section>
           <section className="middle-grid">
             <article className="panel revenue-panel"><div className="panel-heading"><div><h2>Revenue overview</h2><p>Subscription revenue across all schools</p></div></div><div className="empty-state">Revenue reporting will appear here when subscription billing and payment records are connected.</div></article>
