@@ -158,9 +158,11 @@ Deno.serve(async request => {
       return json({error:'The verification code is incorrect.'},400)
     }
     const now=new Date().toISOString()
-    const {error:verifyError}=await admin.from('whatsapp_parent_consents').update({phone_verified_at:now}).eq('school_id',schoolId).eq('profile_id',actor.id).eq('consent_status','opted_in').eq('phone_e164',record.phone_e164)
-    if(verifyError)return json({error:'Phone number could not be verified.'},500)
+    const {data:verified,error:verifyError}=await admin.from('whatsapp_parent_consents').update({phone_verified_at:now}).eq('school_id',schoolId).eq('profile_id',actor.id).eq('consent_status','opted_in').eq('phone_e164',record.phone_e164).select('id').maybeSingle()
+    if(verifyError||!verified)return json({error:'Phone verification could not be completed. Confirm that you are still opted in.'},409)
     await admin.from('whatsapp_phone_verification_codes').update({consumed_at:now}).eq('school_id',schoolId).eq('profile_id',actor.id)
+    const {error:auditError}=await admin.from('audit_logs').insert({school_id:schoolId,actor_user_id:actor.id,action:'whatsapp_parent_phone_verified',entity_type:'whatsapp_parent_consent',entity_id:verified.id,details:{phone_last_four:record.phone_e164.slice(-4),source:'parent_portal'}})
+    if(auditError)return json({error:'Phone verified, but the audit record could not be written. Contact school support.'},500)
     return json({success:true,verified_at:now})
   }
 
