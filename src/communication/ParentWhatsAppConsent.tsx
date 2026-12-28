@@ -1,12 +1,12 @@
 import {useCallback,useEffect,useState} from 'react'
 import {CheckCircle2,MessageCircle,ShieldCheck} from 'lucide-react'
 import {supabase} from '../lib/supabase'
+async function invokeWhatsAppParent(body:Record<string,unknown>){if(!supabase)throw new Error('Supabase is not configured.');const {data,error}=await supabase.functions.invoke('whatsapp-dispatch',{body});if(error)throw new Error(error.message);if(data?.error)throw new Error(data.error);return data}
 type Consent={consent_status:'opted_in'|'opted_out';phone_e164:string;phone_verified_at:string|null;consent_updated_at:string}
 export default function ParentWhatsAppConsent({schoolId}:{schoolId:string}){
  const [consent,setConsent]=useState<Consent|null>(null),[phone,setPhone]=useState(''),[code,setCode]=useState('')
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const invoke=async(body:Record<string,unknown>)=>{if(!supabase)throw new Error('Supabase is not configured.');const {data,error}=await supabase.functions.invoke('whatsapp-dispatch',{body});if(error)throw new Error(error.message);if(data?.error)throw new Error(data.error);return data}
- const load=useCallback(async()=>{setLoading(true);setError('');try{const data=await invoke({action:'get_parent_consent',school_id:schoolId});setConsent(data.consent??null)}catch(e){setError(e instanceof Error?e.message:'Could not load notification preferences.')}setLoading(false)},[schoolId])
+ const load=useCallback(async()=>{setLoading(true);setError('');try{const data=await invokeWhatsAppParent({action:'get_parent_consent',school_id:schoolId});setConsent(data.consent??null)}catch(e){setError(e instanceof Error?e.message:'Could not load notification preferences.')}setLoading(false)},[schoolId])
  useEffect(()=>{void load()},[load])
  async function enable(){setSaving(true);setError('');setNotice('');try{await invoke({action:'set_parent_consent',school_id:schoolId,phone_e164:phone.trim(),consent_status:'opted_in'});await invoke({action:'start_phone_verification',school_id:schoolId});setNotice('Consent saved. A six-digit verification code has been sent to your WhatsApp number.');await load()}catch(e){setError(e instanceof Error?e.message:'Could not enable WhatsApp notifications.')}setSaving(false)}
  async function verify(){setSaving(true);setError('');setNotice('');try{await invoke({action:'confirm_phone_verification',school_id:schoolId,code});setCode('');setNotice('Your WhatsApp number is verified and notifications are enabled.');await load()}catch(e){setError(e instanceof Error?e.message:'Phone verification failed.')}setSaving(false)}
