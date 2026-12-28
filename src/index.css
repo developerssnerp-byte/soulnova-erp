@@ -236,3 +236,101 @@
 .auth-success{margin:0;padding:10px 12px;border:1px solid #ccebd9;border-radius:8px;background:#f0fbf5;color:#18794e;font-size:11px;line-height:1.55}
 .auth-footnote{display:flex;align-items:center;gap:7px}
 .auth-footnote svg{flex:none;color:#6f89b8}
+
+
+/* Mobile-first workspace correction: use the full device width on phones. */
+html,body,#root{width:100%;min-height:100%;margin:0}
+body{overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+input,select,textarea,button{max-width:100%}
+.table-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-scroll table{min-width:620px}
+.admissions-shell,.page-content,.directory-page,.portal-page{min-width:0;max-width:100%}
+.admission-form,.wizard-grid,.attendance-filters,.module-grid,.directory-metrics,.admissions-metrics,.dashboard-stats{min-width:0}
+@media(max-width:560px){
+  .school-workspace-nav{
+    position:sticky;inset:0 0 auto;width:100%;height:54px;min-height:54px;
+    max-height:58px;flex-direction:row;align-items:center;gap:8px;
+    padding:5px 8px;overflow:hidden;border-right:0;border-bottom:1px solid #e2e8f0;
+    box-shadow:0 2px 8px rgba(20,43,83,.05)
+  }
+  .school-nav-brand{display:none}
+  .school-nav-links{
+    order:0;flex:1 1 auto;min-width:0;width:auto;height:42px;min-height:42px;
+    flex-direction:row;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none
+  }
+  .school-nav-links::-webkit-scrollbar{display:none}
+  .school-nav-links button,.school-nav-links a{
+    width:auto;min-width:max-content;min-height:34px;flex:0 0 auto;
+    justify-content:center;padding:0 10px;font-size:10px;white-space:nowrap;
+    border-radius:7px
+  }
+  .school-nav-links button svg{width:14px;height:14px}
+  .school-nav-logout{
+    order:1;flex:0 0 auto;width:auto;min-height:34px;height:34px;
+    margin:0;padding:0 9px;justify-content:center;font-size:9px;white-space:nowrap
+  }
+  .workspace-topbar{
+    position:sticky;top:54px;width:100%;height:52px;margin:0;padding:0 12px;
+    z-index:25
+  }
+  .workspace-topbar-title{font-size:12px}
+  .workspace-topbar-subtitle{font-size:9px}
+  .workspace-topbar-user{font-size:10px;gap:7px}
+  .workspace-avatar{width:27px;height:27px}
+  .workspace-topbar~.admissions-shell{
+    display:block;width:100%!important;max-width:100%!important;
+    margin:0!important;padding:14px 10px 24px!important
+  }
+  .admissions-shell{width:100%;max-width:100%;padding:14px 10px 24px}
+  .admissions-header{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .admissions-header h1{font-size:clamp(20px,6vw,25px);overflow-wrap:anywhere}
+  .admissions-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
+  .admissions-actions>*{flex:1 1 auto}
+  .admissions-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .panel,.admissions-panel{width:100%;min-width:0;padding:13px 10px}
+  .panel-heading{gap:10px;flex-wrap:wrap}
+  .panel-heading h2{font-size:13px;overflow-wrap:anywhere}
+  .panel-heading p{font-size:10px;line-height:1.5}
+  .admission-form,.attendance-filters{grid-template-columns:minmax(0,1fr);gap:11px}
+  .admission-form-actions{grid-column:auto;display:flex;flex-wrap:wrap}
+  .academic-tabs{max-width:100%;overflow-x:auto;white-space:nowrap}
+  .academic-tab{flex:0 0 auto;padding:10px}
+  .portal-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .portal-attendance-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .announcement-audience>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .module-grid,.role-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .directory-heading{flex-direction:column;align-items:stretch}
+  .directory-toolbar{flex-direction:column}
+  .directory-toolbar select,.directory-toolbar .table-search{width:100%;min-width:0}
+  .wizard-backdrop{padding:0}
+  .wizard-panel{width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+  .wizard-header,.wizard-body{padding-left:14px;padding-right:14px}
+  .wizard-progress{padding-left:14px;padding-right:14px;overflow-x:auto;grid-template-columns:repeat(6,minmax(55px,1fr))}
+  .wizard-footer{padding-left:14px;padding-right:14px}
+  .auth-screen{min-height:100dvh;padding:12px}
+  .auth-workspace-screen{padding:10px}
+  .auth-workspace-shell{width:100%;max-width:100%;padding:15px 11px}
+  .auth-workspace-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .auth-workspace-directory-card{min-width:0;min-height:178px;padding:11px 9px}
+  .auth-workspace-card-title{font-size:11px;overflow-wrap:anywhere}
+  .auth-workspace-card-description{font-size:9px}
+  .auth-workspace-card-action{font-size:9px}
+  .topbar{padding:0 10px}
+  .topbar-actions{gap:7px}
+  .breadcrumb{min-width:0;gap:5px}
+  .page-content{width:100%;padding:14px 10px 20px}
+  .welcome-actions{display:flex;flex-wrap:wrap}
+  .welcome-actions>*{min-width:0}
+  .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .metric-card{min-width:0;padding:10px}
+  .metric-foot{flex-wrap:wrap}
+  .footer{flex-wrap:wrap}
+}
+@media(min-width:561px) and (max-width:900px){
+  .workspace-topbar~.admissions-shell{width:calc(100% - 72px);max-width:none}
+  .admissions-shell{padding:18px 14px}
+  .admissions-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .attendance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
