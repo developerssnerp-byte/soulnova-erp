@@ -41,7 +41,10 @@ Deno.serve(async request=>{
    const error=item.errors?.[0]
    patch.last_error=typeof error?.title==='string'?error.title:typeof error?.message==='string'?error.message:'Meta reported a delivery failure.'
   }
-  const {data,error}=await admin.from('whatsapp_delivery_logs').update(patch).eq('meta_message_id',item.id).select('id')
+  let update=admin.from('whatsapp_delivery_logs').update(patch).eq('meta_message_id',item.id)
+  if(item.status==='sent'||item.status==='failed')update=update.not('status','in','(delivered,read)')
+  else if(item.status==='delivered')update=update.neq('status','read')
+  const {data,error}=await update.select('id')
   if(!error)updated+=(data??[]).length
  }
  return new Response(JSON.stringify({received:true,updated}),{headers:{'Content-Type':'application/json'}})
