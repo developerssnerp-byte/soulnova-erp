@@ -337,3 +337,41 @@ input,select,textarea,button{max-width:100%}
 
 /* Keep the signed-in Super Admin identity in the top-right app header. */
 .top-admin-profile{display:flex;align-items:center;gap:9px;padding-left:13px;border-left:1px solid #edf0f5;min-width:0}.top-admin-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.top-admin-copy strong{font-size:11px;font-weight:700;color:#293750;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.top-admin-copy span{font-size:9px;color:#8b98aa}.topbar-actions{gap:16px}.top-admin-profile .top-avatar{flex:none}@media(max-width:540px){.top-admin-profile{gap:6px;padding-left:8px}.top-admin-copy strong{max-width:82px;font-size:10px}.top-admin-copy span{font-size:8px}.topbar-actions{gap:7px}}
+
+
+/* Android touch-first layout: safe edge spacing, readable content and thumb-friendly controls. */
+:root{--sn-mobile-edge:clamp(16px,2cm,24px)}
+@supports(padding:max(0px)){
+  body{padding-bottom:env(safe-area-inset-bottom)}
+}
+button,a,[role="button"],input,select,textarea{touch-action:manipulation}
+@media(max-width:560px){
+  .app-shell,.main-area{width:100%;max-width:100%;min-width:0}
+  .topbar{min-height:58px;padding-left:var(--sn-mobile-edge);padding-right:var(--sn-mobile-edge);padding-top:env(safe-area-inset-top)}
+  .topbar-actions{gap:8px}
+  .icon-button{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px}
+  .top-avatar{width:36px;height:36px}
+  .top-admin-profile{min-height:44px}
+  .page-content{padding-left:var(--sn-mobile-edge);padding-right:var(--sn-mobile-edge);padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  .admissions-shell,.workspace-topbar~.admissions-shell{padding-left:var(--sn-mobile-edge)!important;padding-right:var(--sn-mobile-edge)!important;padding-bottom:calc(30px + env(safe-area-inset-bottom))!important}
+  .panel,.metric-card,.directory-panel{min-width:0}
+  .nav-item{min-height:44px}
+  .school-workspace-nav{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .school-nav-links{gap:7px}
+  .school-nav-links button,.school-nav-links a{min-height:44px;padding-left:12px;padding-right:12px;font-size:11px}
+  .school-nav-links button svg,.school-nav-links a svg{width:18px;height:18px}
+  .school-nav-logout{min-height:44px;height:44px;padding-left:12px;padding-right:12px}
+  .workspace-topbar{padding-left:var(--sn-mobile-edge);padding-right:var(--sn-mobile-edge)}
+  .primary-button,.secondary-button,.filter-button,.more-button,.auth-submit{min-height:44px}
+  .auth-workspace-screen{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .auth-workspace-option{min-height:76px}
+  .wizard-backdrop{padding:0}
+  .wizard-panel{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:380px){
+  :root{--sn-mobile-edge:14px}
+  .top-admin-copy strong{max-width:70px}
+  .topbar-actions{gap:5px}
+  .auth-workspace-directory{gap:7px}
+  .auth-workspace-directory-card{padding:10px 8px}
+}
