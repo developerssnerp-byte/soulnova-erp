@@ -1,12 +1,13 @@
 import { useCallback,useEffect,useState } from 'react'
 import type { FormEvent } from 'react'
-import { Plus,RefreshCw,Search } from 'lucide-react'
+import { FileSpreadsheet,Plus,RefreshCw,Search } from 'lucide-react'
+import GoogleSheetsStudentImport from './GoogleSheetsStudentImport'
 import { supabase } from '../lib/supabase'
 type Student={id:string;admission_number:string;first_name:string;last_name:string|null;guardian_name:string|null;guardian_phone:string|null;status:string;admission_date:string}
 type Option={id:string;name:string}
 export default function StudentWorkspace({schoolId,fullName}:{schoolId:string;fullName:string}){
  const [rows,setRows]=useState<Student[]>([]),[years,setYears]=useState<Option[]>([]),[classes,setClasses]=useState<Option[]>([]),[sections,setSections]=useState<Option[]>([])
- const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[query,setQuery]=useState(''),[open,setOpen]=useState(false)
+ const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[query,setQuery]=useState(''),[open,setOpen]=useState(false),[bulkImport,setBulkImport]=useState(false)
  const [form,setForm]=useState({first:'',last:'',dob:'',guardian:'',phone:'',admissionNo:'',year:'',classId:'',sectionId:'',roll:''})
  const load=useCallback(async()=>{
   if(!supabase)return
@@ -46,8 +47,8 @@ export default function StudentWorkspace({schoolId,fullName}:{schoolId:string;fu
  }
  const filtered=rows.filter(s=>`${s.admission_number} ${s.first_name} ${s.last_name??''} ${s.guardian_name??''} ${s.guardian_phone??''}`.toLowerCase().includes(query.toLowerCase()))
  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SCHOOL WORKSPACE</div><h1>Student records</h1><p>Welcome, {fullName}. Manage student profiles and class enrollment.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
- <section className="panel admissions-panel"><div className="panel-heading"><div><h2>Students</h2><p>{rows.length} records loaded from your school.</p></div><button className="primary-button" onClick={()=>setOpen(v=>!v)}><Plus size={15}/> Add student</button></div>
- {error&&<div className="wizard-error" role="alert">{error}</div>}
+ <section className="panel admissions-panel"><div className="panel-heading"><div><h2>Students</h2><p>{rows.length} records loaded from your school.</p></div><div className="admission-form-actions"><button className="secondary-button" onClick={()=>{setOpen(false);setBulkImport(v=>!v)}}><FileSpreadsheet size={15}/> Bulk import</button><button className="primary-button" onClick={()=>{setBulkImport(false);setOpen(v=>!v)}}><Plus size={15}/> Add student</button></div></div>
+ {error&&<div className="wizard-error" role="alert">{error}</div>}{bulkImport&&<GoogleSheetsStudentImport schoolId={schoolId} onComplete={()=>void load()} onClose={()=>setBulkImport(false)}/>}
  {open&&<form className="admission-form" onSubmit={submit}>
  <label className="wizard-field">Admission number<input required value={form.admissionNo} onChange={e=>setForm({...form,admissionNo:e.target.value})}/></label>
  <label className="wizard-field">First name<input required value={form.first} onChange={e=>setForm({...form,first:e.target.value})}/></label>
