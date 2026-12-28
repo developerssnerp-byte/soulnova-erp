@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react'
 import {CalendarCheck,LogOut,RefreshCw,WalletCards} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 import AnnouncementsWorkspace from '../communication/AnnouncementsWorkspace'
+import { ReportCardWorkspace, ParentTeacherMessagingWorkspace } from '../workflows/OperationalWorkspaces'
 type LinkRow={student_id:string}
 type Student={id:string;admission_number:string;first_name:string;last_name:string|null;date_of_birth:string|null;guardian_name:string|null}
 type Enrollment={student_id:string;academic_year_id:string;class_id:string;section_id:string|null;roll_number:string|null;status:string}
