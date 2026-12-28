@@ -334,3 +334,6 @@ input,select,textarea,button{max-width:100%}
   .admissions-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
   .attendance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Keep the signed-in Super Admin identity in the top-right app header. */
+.top-admin-profile{display:flex;align-items:center;gap:9px;padding-left:13px;border-left:1px solid #edf0f5;min-width:0}.top-admin-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.top-admin-copy strong{font-size:11px;font-weight:700;color:#293750;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.top-admin-copy span{font-size:9px;color:#8b98aa}.topbar-actions{gap:16px}.top-admin-profile .top-avatar{flex:none}@media(max-width:540px){.top-admin-profile{gap:6px;padding-left:8px}.top-admin-copy strong{max-width:82px;font-size:10px}.top-admin-copy span{font-size:8px}.topbar-actions{gap:7px}}
