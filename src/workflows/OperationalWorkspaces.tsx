@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
@@ -158,9 +159,9 @@ export function HomeworkWorkspace({schoolId,fullName}:{schoolId:string;fullName:
   </main>
 }
 
-export function ReportCardWorkspace({schoolId,fullName,role}:{schoolId:string;fullName:string;role:'school_admin'|'principal'|'student'|'parent'}) {
+export function ReportCardWorkspace({fullName}:{fullName:string}) {
   const [rows,setRows]=useState<any[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
-  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');const {data,error:e}=await supabase.from('published_student_report_cards').select('student_id,admission_number,first_name,last_name,exam_id,exam_name,academic_year_id,subject_count,marks_obtained,maximum_marks,percentage,subjects_passed,result').order('exam_name');if(e)setError(e.message);else setRows(data??[]);setLoading(false)},[schoolId])
+  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');const {data,error:e}=await supabase.from('published_student_report_cards').select('student_id,admission_number,first_name,last_name,exam_id,exam_name,academic_year_id,subject_count,marks_obtained,maximum_marks,percentage,subjects_passed,result').order('exam_name');if(e)setError(e.message);else setRows(data??[]);setLoading(false)},[])
   useEffect(()=>{void load()},[load])
   return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • ACADEMIC REPORTS</div><h1>Detailed report cards</h1><p>Welcome, {fullName}. Published exam summaries and subject performance.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
     {error&&<div className="wizard-error" role="alert">{error}</div>}
