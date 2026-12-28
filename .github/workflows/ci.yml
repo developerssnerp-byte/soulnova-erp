@@ -2,7 +2,7 @@ name: SoulNova CI
 
 on:
   push:
-    branches: [main, feature/admissions-workflow]
+    branches: [main, feature/admissions-workflow, feature/google-sheets-student-import]
   pull_request:
     branches: [main, feature/admissions-workflow]
 
