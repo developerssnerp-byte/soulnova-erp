@@ -54,7 +54,7 @@ export default function RoleGate() {
         if(!mounted)return
         if(profileError)setError(profileError.message)
         setProfile(data as Profile|null)
-        if(data?.role)setSelectedWorkspace(data.role)
+        if(data?.role&&data.role!=='super_admin')setSelectedWorkspace(data.role)
         setChecking(false)
       })
     return ()=>{mounted=false}
