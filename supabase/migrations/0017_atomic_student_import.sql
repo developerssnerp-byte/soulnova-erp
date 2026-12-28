@@ -1,4 +1,9 @@
 -- Atomic, school-scoped student + enrollment import for Google Sheets batches.
+-- Enforce admission-number uniqueness even when case or surrounding whitespace differs.
+-- Existing conflicting data must be resolved before this migration can be applied.
+create unique index if not exists students_admission_number_normalized_unique
+  on public.students (school_id, lower(btrim(admission_number)));
+
 -- Runs as the caller (SECURITY INVOKER) so existing RLS policies remain in force.
 create or replace function public.import_students_with_enrollments(
   p_school_id uuid,
