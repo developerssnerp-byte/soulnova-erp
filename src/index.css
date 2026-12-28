@@ -200,3 +200,21 @@
 .auth-workspace-form .auth-submit{display:flex;align-items:center;justify-content:center;gap:9px}
 .auth-workspace-note{font-size:9px;line-height:1.6;color:#8794a7;text-align:center;margin:3px 0 0}
 @media(max-width:620px){.auth-workspace-screen{padding:12px 10px}.auth-workspace-shell{padding:18px 14px;border-radius:15px}.auth-workspace-grid{grid-template-columns:1fr;gap:8px}.auth-workspace-option{min-height:66px}.auth-workspace-intro{padding:22px 0 17px}.auth-secure-label{font-size:8px}}
+
+
+/* Launch screen mirrors the ten-workspace directory; credentials appear only after a tile is opened. */
+.auth-workspace-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.auth-workspace-directory-card{min-height:218px;padding:18px 17px;align-items:stretch;gap:0;border-radius:16px}
+.auth-workspace-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.auth-workspace-card-top>span:first-child{font-size:11px;letter-spacing:1px;font-weight:800;color:#9aa7b8}
+.auth-workspace-directory-card .auth-workspace-option-icon{width:54px;height:54px;border-radius:14px}
+.auth-workspace-card-title{font:700 16px 'Plus Jakarta Sans',Inter,sans-serif;color:#1b2940;margin-bottom:7px}
+.auth-workspace-card-description{font-size:12px;line-height:1.55;color:#8794a7;min-height:38px}
+.auth-workspace-card-action{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:16px;color:#3569b8;font-size:12px;font-weight:800}
+.auth-workspace-directory-card:hover .auth-workspace-card-action{color:#245bc5}
+.auth-directory-note{max-width:600px;margin:17px auto 0}
+.auth-login-heading{max-width:460px;margin:26px auto 0}
+.auth-login-heading h1{font:800 26px 'Plus Jakarta Sans',Inter,sans-serif;color:#14213d;margin:13px 0 7px;letter-spacing:-.7px}
+.auth-login-heading>p:last-child{font-size:12px;color:#748198;margin:0}
+.auth-back-button{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#3569b8;font-size:11px;font-weight:700;padding:0;margin-bottom:24px;cursor:pointer}
+@media(max-width:620px){.auth-workspace-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.auth-workspace-directory-card{min-height:192px;padding:13px 11px;border-radius:13px}.auth-workspace-card-top{margin-bottom:17px}.auth-workspace-directory-card .auth-workspace-option-icon{width:43px;height:43px}.auth-workspace-card-title{font-size:12px}.auth-workspace-card-description{font-size:10px;min-height:45px}.auth-workspace-card-action{font-size:10px;gap:5px;padding-top:13px}.auth-login-heading{margin-top:18px}}
