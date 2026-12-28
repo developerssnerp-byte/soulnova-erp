@@ -27,13 +27,34 @@ export default function SuperAdminDemoAccess({ onComplete, onCancel }: Props) {
     if (!supabase) return setError('Supabase is not configured.')
     setBusy(true)
     setError('')
-    const { data, error: invokeError } = await supabase.functions.invoke('superadmin-demo-access', {
-      body: { passwords },
-    })
-    setBusy(false)
-    if (invokeError || data?.error) {
-      setError(data?.error || invokeError?.message || 'Account setup failed.')
-      return
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke('superadmin-demo-access', {
+        body: { passwords },
+      })
+      if (invokeError) {
+        const detail = invokeError.message || 'The browser could not reach the function.'
+        setError(detail.includes('Failed to send a request') || detail.includes('fetch')
+          ? 'Could not reach the account setup service. Check your connection, confirm this app is using the SoulNova Supabase project, then refresh and retry. If it continues, the deployed function CORS settings need attention.'
+          : detail)
+        return
+      }
+      if (data?.error) {
+        setError(data.error)
+        return
+      }
+      setResults(data?.results ?? [])
+      if (data?.success) {
+        setPasswords({})
+        onComplete()
+      } else {
+        setError('Some accounts need attention. Review the status list below.')
+      }
+    } catch (cause) {
+      setError(cause instanceof Error
+        ? `Account setup request failed: ${cause.message}. Check your connection and retry.`
+        : 'Account setup request failed before the server responded. Check your connection and retry.')
+    } finally {
+      setBusy(false)
     }
     setResults(data?.results ?? [])
     if (data?.success) {
