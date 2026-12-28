@@ -175,13 +175,19 @@ with (security_invoker=true,security_barrier=true)
 as select * from private.parent_teacher_directory();
 create or replace view public.published_student_exam_results
 with (security_invoker=true,security_barrier=true)
-as select * from private.published_student_exam_results();
+as select id,school_id,student_id,exam_name,subject_name,exam_date,
+  max_marks::numeric(8,2) as max_marks,passing_marks::numeric(8,2) as passing_marks,
+  marks_obtained::numeric(8,2) as marks_obtained,result_status
+from private.published_student_exam_results();
 create or replace view public.student_portal_timetable
 with (security_invoker=true,security_barrier=true)
 as select * from private.student_portal_timetable();
 create or replace view public.published_student_report_cards
 with (security_invoker=true,security_barrier=true)
-as select * from private.published_student_report_cards();
+as select school_id,student_id,admission_number,first_name,last_name,exam_id,exam_name,
+  academic_year_id,subject_count,marks_obtained::numeric(10,2) as marks_obtained,
+  maximum_marks::numeric(10,2) as maximum_marks,percentage,subjects_passed,result
+from private.published_student_report_cards();
 create or replace view public.transport_student_roster
 with (security_invoker=true,security_barrier=true)
 as select * from private.transport_student_roster();
