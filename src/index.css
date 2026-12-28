@@ -218,3 +218,15 @@
 .auth-login-heading>p:last-child{font-size:12px;color:#748198;margin:0}
 .auth-back-button{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#3569b8;font-size:11px;font-weight:700;padding:0;margin-bottom:24px;cursor:pointer}
 @media(max-width:620px){.auth-workspace-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.auth-workspace-directory-card{min-height:192px;padding:13px 11px;border-radius:13px}.auth-workspace-card-top{margin-bottom:17px}.auth-workspace-directory-card .auth-workspace-option-icon{width:43px;height:43px}.auth-workspace-card-title{font-size:12px}.auth-workspace-card-description{font-size:10px;min-height:45px}.auth-workspace-card-action{font-size:10px;gap:5px;padding-top:13px}.auth-login-heading{margin-top:18px}}
+
+/* Library circulation summary and responsive workspace controls */
+.dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.stat-card{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid #e8edf5;border-radius:11px;background:#fbfcff}
+.stat-card span{font-size:10px;color:#78869b;font-weight:600}
+.stat-card strong{font:800 23px 'Plus Jakarta Sans',Inter,sans-serif;color:#14213d}
+.workspace-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.workspace-tabs button{display:inline-flex;align-items:center;gap:7px}
+.status-badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 9px;background:#edf4ff;color:#2859a8;font-size:10px;font-weight:700;text-transform:capitalize}
+.status-badge.status-danger{background:#fff1f0;color:#b42318}
+.admission-form h3{grid-column:1/-1;margin:0;color:#14213d;font:700 15px 'Plus Jakarta Sans',Inter,sans-serif}
+@media(max-width:720px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:11px}.stat-card strong{font-size:20px}}
