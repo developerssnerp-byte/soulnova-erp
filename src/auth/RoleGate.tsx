@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   ShieldCheck, School, GraduationCap, Wallet, UserRound, BookOpen,
-  Users, Bus, Library, LockKeyhole, ArrowRight, ChevronLeft,
+  Users, Bus, LockKeyhole, ArrowRight, ChevronLeft,
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import SchoolWorkspace from '../schools/SchoolWorkspace'
