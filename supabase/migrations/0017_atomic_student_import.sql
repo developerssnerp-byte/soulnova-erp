@@ -25,13 +25,13 @@ begin
   end if;
 
   if p_school_id is null
-     or p_school_id <> public.current_soul_school()
-     or public.current_soul_role() not in ('school_admin', 'principal') then
+     or p_school_id is distinct from public.current_soul_school()
+     or coalesce(public.current_soul_role(), '') not in ('school_admin', 'principal') then
     raise exception 'You are not authorised to import students for this school'
       using errcode = '42501';
   end if;
 
-  if jsonb_typeof(p_students) <> 'array' then
+  if p_students is null or jsonb_typeof(p_students) <> 'array' then
     raise exception 'Student payload must be a JSON array' using errcode = '22023';
   end if;
 
