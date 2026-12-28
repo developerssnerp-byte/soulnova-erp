@@ -1,0 +1,258 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { supabase } from '../lib/supabase'
+import { RefreshCw, Plus, Check, X, Send, FileText, BusFront, CalendarDays, MessageCircle } from 'lucide-react'
+
+type Props = { schoolId: string; fullName: string }
+
+export function TransportAssignmentsWorkspace({ schoolId, fullName }: Props) {
+  const [roster,setRoster]=useState<any[]>([])
+  const [routes,setRoutes]=useState<any[]>([])
+  const [vehicles,setVehicles]=useState<any[]>([])
+  const [rows,setRows]=useState<any[]>([])
+  const [form,setForm]=useState({student:'',route:'',vehicle:'',pickup:'',dropoff:'',starts:new Date().toISOString().slice(0,10)})
+  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+  const load=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const [s,r,v,a]=await Promise.all([
+      supabase.from('transport_student_roster').select('student_id,admission_number,first_name,last_name,academic_year_id,class_name,section_name,roll_number').order('first_name'),
+      supabase.from('transport_routes').select('id,route_code,route_name,is_active').eq('school_id',schoolId).eq('is_active',true).order('route_name'),
+      supabase.from('transport_vehicles').select('id,route_id,registration_number,capacity,status').eq('school_id',schoolId).order('registration_number'),
+      supabase.from('transport_student_assignments').select('id,student_id,route_id,vehicle_id,pickup_point,dropoff_point,starts_on,is_active').eq('school_id',schoolId).order('created_at',{ascending:false}).limit(1000)
+    ])
+    const failed=[s,r,v,a].find(x=>x.error)
+    if(failed?.error)setError(failed.error.message)
+    else{setRoster(s.data??[]);setRoutes(r.data??[]);setVehicles(v.data??[]);setRows(a.data??[])}
+    setLoading(false)
+  },[schoolId])
+  useEffect(()=>{void load()},[load])
+  async function submit(e:FormEvent){
+    e.preventDefault();if(!supabase)return
+    const student=roster.find(x=>x.student_id===form.student)
+    if(!student){setError('Select an enrolled student.');return}
+    const {data:auth}=await supabase.auth.getUser()
+    if(!auth.user){setError('Your session has expired.');return}
+    setSaving(true);setError('');setNotice('')
+    const {error:e2}=await supabase.from('transport_student_assignments').insert({
+      school_id:schoolId,student_id:student.student_id,academic_year_id:student.academic_year_id,
+      route_id:form.route,vehicle_id:form.vehicle||null,pickup_point:form.pickup.trim(),
+      dropoff_point:form.dropoff.trim()||null,starts_on:form.starts,created_by:auth.user.id
+    })
+    setSaving(false)
+    if(e2){setError(e2.message);return}
+    setNotice('Student assigned to transport route.')
+    setForm({student:'',route:'',vehicle:'',pickup:'',dropoff:'',starts:new Date().toISOString().slice(0,10)})
+    await load()
+  }
+  const studentName=(id:string)=>{const s=roster.find(x=>x.student_id===id);return s? s.first_name+' '+(s.last_name??'')+' • '+s.admission_number:id.slice(0,8)}
+  const routeName=(id:string)=>routes.find(x=>x.id===id)?.route_name??'Route'
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • TRANSPORT</div><h1>Student route assignments</h1><p>Welcome, {fullName}. Assign enrolled students to approved routes and vehicles.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    <section className="panel admissions-panel"><div className="panel-heading"><div><h2><BusFront size={17}/> Assign student</h2><p>Only the current academic-year roster is available here.</p></div></div>
+      <form className="admission-form" onSubmit={submit}>
+        <label className="wizard-field">Student<select required value={form.student} onChange={e=>setForm({...form,student:e.target.value})}><option value="">Select student</option>{roster.map(s=><option key={s.student_id} value={s.student_id}>{s.first_name} {s.last_name??''} · {s.admission_number} · {s.class_name}</option>)}</select></label>
+        <label className="wizard-field">Route<select required value={form.route} onChange={e=>setForm({...form,route:e.target.value,vehicle:''})}><option value="">Select route</option>{routes.map(r=><option key={r.id} value={r.id}>{r.route_code} · {r.route_name}</option>)}</select></label>
+        <label className="wizard-field">Vehicle<select value={form.vehicle} onChange={e=>setForm({...form,vehicle:e.target.value})}><option value="">No vehicle selected</option>{vehicles.filter(v=>!v.route_id||v.route_id===form.route).map(v=><option key={v.id} value={v.id}>{v.registration_number} · {v.capacity} seats</option>)}</select></label>
+        <label className="wizard-field">Pickup point<input required value={form.pickup} onChange={e=>setForm({...form,pickup:e.target.value})}/></label>
+        <label className="wizard-field">Drop-off point<input value={form.dropoff} onChange={e=>setForm({...form,dropoff:e.target.value})}/></label>
+        <label className="wizard-field">Start date<input type="date" required value={form.starts} onChange={e=>setForm({...form,starts:e.target.value})}/></label>
+        <div className="admission-form-actions"><button className="primary-button" disabled={saving||!roster.length||!routes.length}>{saving?'Saving…':'Save assignment'}</button></div>
+      </form>
+    </section>
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Current assignments</h2><p>{rows.filter(x=>x.is_active).length} active assignments</p></div></div><div className="table-scroll"><table><thead><tr><th>STUDENT</th><th>ROUTE</th><th>VEHICLE</th><th>PICKUP</th><th>START</th><th>STATUS</th></tr></thead><tbody>{rows.map(a=><tr key={a.id}><td>{studentName(a.student_id)}</td><td>{routeName(a.route_id)}</td><td>{vehicles.find(v=>v.id===a.vehicle_id)?.registration_number??'—'}</td><td>{a.pickup_point}</td><td>{a.starts_on}</td><td>{a.is_active?'Active':'Inactive'}</td></tr>)}</tbody></table>{loading&&<div className="empty-state">Loading assignments…</div>}{!loading&&!rows.length&&<div className="empty-state">No route assignments yet.</div>}</div></section>
+  </main>
+}
+
+export function LeaveManagementWorkspace({schoolId,fullName}:{schoolId:string;fullName:string}) {
+  const [rows,setRows]=useState<any[]>([]),[profiles,setProfiles]=useState<any[]>([])
+  const [form,setForm]=useState({type:'Casual leave',start:'',end:'',reason:''})
+  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+  const load=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const [l,p]=await Promise.all([
+      supabase.from('staff_leave_requests').select('id,profile_id,leave_type,starts_on,ends_on,reason,status,review_note,reviewed_by,created_at').eq('school_id',schoolId).order('created_at',{ascending:false}).limit(1000),
+      supabase.from('profiles').select('id,full_name,role').eq('school_id',schoolId).order('full_name')
+    ])
+    const failed=[l,p].find(x=>x.error);if(failed?.error)setError(failed.error.message)
+    else{setRows(l.data??[]);setProfiles(p.data??[])}
+    setLoading(false)
+  },[schoolId])
+  useEffect(()=>{void load()},[load])
+  async function submit(e:FormEvent){
+    e.preventDefault();if(!supabase)return
+    const {data:auth}=await supabase.auth.getUser();if(!auth.user){setError('Session expired.');return}
+    setSaving(true);setError('');setNotice('')
+    const {error:e2}=await supabase.from('staff_leave_requests').insert({school_id:schoolId,profile_id:auth.user.id,leave_type:form.type,starts_on:form.start,ends_on:form.end,reason:form.reason.trim()||null})
+    setSaving(false);if(e2){setError(e2.message);return}
+    setNotice('Leave request submitted.');setForm({type:'Casual leave',start:'',end:'',reason:''});await load()
+  }
+  async function review(id:string,status:'approved'|'rejected'){
+    if(!supabase)return
+    const {data:auth}=await supabase.auth.getUser();if(!auth.user){setError('Session expired.');return}
+    setError('');const {error:e}=await supabase.from('staff_leave_requests').update({status,reviewed_by:auth.user.id,reviewed_at:new Date().toISOString()}).eq('id',id)
+    if(e)setError(e.message);else{setNotice('Leave request '+status+'.');await load()}
+  }
+  const canReview=profiles.length>0
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • HUMAN RESOURCES</div><h1>Leave management</h1><p>Welcome, {fullName}. Submit, review and track staff leave requests.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    <section className="panel admissions-panel"><div className="panel-heading"><div><h2><CalendarDays size={17}/> Request leave</h2><p>Staff members submit leave from their own signed-in accounts.</p></div></div><form className="admission-form" onSubmit={submit}>
+      <label className="wizard-field">Leave type<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option>Casual leave</option><option>Sick leave</option><option>Earned leave</option><option>Unpaid leave</option><option>Other</option></select></label>
+      <label className="wizard-field">From<input type="date" required value={form.start} onChange={e=>setForm({...form,start:e.target.value})}/></label>
+      <label className="wizard-field">To<input type="date" required min={form.start||undefined} value={form.end} onChange={e=>setForm({...form,end:e.target.value})}/></label>
+      <label className="wizard-field">Reason<textarea value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}/></label>
+      <div className="admission-form-actions"><button className="primary-button" disabled={saving}>{saving?'Submitting…':'Submit request'}</button></div>
+    </form></section>
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Leave register</h2><p>{rows.length} requests</p></div></div><div className="table-scroll"><table><thead><tr><th>STAFF</th><th>TYPE</th><th>DATES</th><th>REASON</th><th>STATUS</th><th>REVIEW</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{profiles.find(p=>p.id===r.profile_id)?.full_name??'Staff'}</td><td>{r.leave_type}</td><td>{r.starts_on} – {r.ends_on}</td><td>{r.reason??'—'}</td><td>{r.status}</td><td>{r.status==='pending'&&<span className="admissions-actions"><button className="secondary-button" onClick={()=>void review(r.id,'approved')}><Check size={14}/> Approve</button><button className="secondary-button" onClick={()=>void review(r.id,'rejected')}><X size={14}/> Reject</button></span>}</td></tr>)}</tbody></table>{loading&&<div className="empty-state">Loading leave requests…</div>}{!loading&&!rows.length&&<div className="empty-state">No leave requests yet.</div>}</div></section>
+  </main>
+}
+
+export function HomeworkWorkspace({schoolId,fullName}:{schoolId:string;fullName:string}) {
+  const [assignments,setAssignments]=useState<any[]>([]),[homework,setHomework]=useState<any[]>([]),[submissions,setSubmissions]=useState<any[]>([])
+  const [year,setYear]=useState(''),[form,setForm]=useState({classSubject:'',title:'',instructions:'',due:''})
+  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+  const load=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data:auth}=await supabase.auth.getUser()
+    if(!auth.user){setError('Session expired.');setLoading(false);return}
+    const [a,y,h,s]=await Promise.all([
+      supabase.from('class_subjects').select('id,class_id,classes(name),subjects(name)').eq('school_id',schoolId).eq('teacher_id',auth.user.id),
+      supabase.from('academic_years').select('id').eq('school_id',schoolId).eq('is_current',true).maybeSingle(),
+      supabase.from('homework_assignments').select('id,class_subject_id,title,instructions,due_on,status,created_at').eq('school_id',schoolId).order('due_on',{ascending:false}),
+      supabase.from('homework_submissions').select('id,homework_id,student_id,status,marks_obtained,feedback,submitted_at').eq('school_id',schoolId).order('submitted_at',{ascending:false}).limit(1000)
+    ])
+    const failed=[a,y,h,s].find(x=>x.error);if(failed?.error)setError(failed.error.message)
+    else{setAssignments(a.data??[]);setYear(y.data?.id??'');setHomework(h.data??[]);setSubmissions(s.data??[])}
+    setLoading(false)
+  },[schoolId])
+  useEffect(()=>{void load()},[load])
+  async function create(e:FormEvent){
+    e.preventDefault();if(!supabase)return
+    const {data:auth}=await supabase.auth.getUser();if(!auth.user||!year){setError('An active academic year and signed-in teacher are required.');return}
+    setSaving(true);setError('');setNotice('')
+    const {error:e2}=await supabase.from('homework_assignments').insert({school_id:schoolId,academic_year_id:year,class_subject_id:form.classSubject,title:form.title.trim(),instructions:form.instructions.trim(),due_on:form.due,status:'published',created_by:auth.user.id})
+    setSaving(false);if(e2){setError(e2.message);return}
+    setNotice('Homework published to the assigned class.');setForm({classSubject:'',title:'',instructions:'',due:''});await load()
+  }
+  async function grade(id:string){
+    if(!supabase)return
+    const marks=window.prompt('Enter marks obtained');if(marks===null)return
+    const feedback=window.prompt('Feedback (optional)')??''
+    const {data:auth}=await supabase.auth.getUser();if(!auth.user)return
+    const {error:e}=await supabase.from('homework_submissions').update({marks_obtained:Number(marks),feedback,status:'graded',graded_by:auth.user.id,graded_at:new Date().toISOString()}).eq('id',id)
+    if(e)setError(e.message);else{setNotice('Submission graded.');await load()}
+  }
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • TEACHER WORKSPACE</div><h1>Homework & assignments</h1><p>Welcome, {fullName}. Publish tasks to your assigned classes and review submissions.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    <section className="panel admissions-panel"><div className="panel-heading"><div><h2><FileText size={17}/> Publish homework</h2><p>Only your assigned class subjects are selectable.</p></div></div><form className="admission-form" onSubmit={create}>
+      <label className="wizard-field">Class and subject<select required value={form.classSubject} onChange={e=>setForm({...form,classSubject:e.target.value})}><option value="">Select assignment</option>{assignments.map(a=><option key={a.id} value={a.id}>{a.classes?.name??'Class'} · {a.subjects?.name??'Subject'}</option>)}</select></label>
+      <label className="wizard-field">Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
+      <label className="wizard-field">Instructions<textarea value={form.instructions} onChange={e=>setForm({...form,instructions:e.target.value})}/></label>
+      <label className="wizard-field">Due date<input type="date" required min={new Date().toISOString().slice(0,10)} value={form.due} onChange={e=>setForm({...form,due:e.target.value})}/></label>
+      <div className="admission-form-actions"><button className="primary-button" disabled={saving||!assignments.length||!year}>{saving?'Publishing…':'Publish homework'}</button></div>
+    </form></section>
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Published homework</h2><p>{homework.length} assignments</p></div></div><div className="table-scroll"><table><thead><tr><th>TITLE</th><th>CLASS / SUBJECT</th><th>DUE</th><th>STATUS</th><th>SUBMISSIONS</th></tr></thead><tbody>{homework.map(h=><tr key={h.id}><td>{h.title}</td><td>{assignments.find(a=>a.id===h.class_subject_id)?.classes?.name??'Class'} · {assignments.find(a=>a.id===h.class_subject_id)?.subjects?.name??'Subject'}</td><td>{h.due_on}</td><td>{h.status}</td><td>{submissions.filter(s=>s.homework_id===h.id).length}</td></tr>)}</tbody></table>{loading&&<div className="empty-state">Loading homework…</div>}{!loading&&!homework.length&&<div className="empty-state">No homework published yet.</div>}</div></section>
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Student submissions</h2><p>Grade submissions from your assigned subjects.</p></div></div><div className="table-scroll"><table><thead><tr><th>HOMEWORK</th><th>STUDENT ID</th><th>SUBMITTED</th><th>STATUS</th><th>MARKS</th><th/></tr></thead><tbody>{submissions.map(s=><tr key={s.id}><td>{homework.find(h=>h.id===s.homework_id)?.title??'Homework'}</td><td>{s.student_id.slice(0,8)}</td><td>{s.submitted_at?new Date(s.submitted_at).toLocaleDateString('en-IN'):'—'}</td><td>{s.status}</td><td>{s.marks_obtained??'—'}</td><td>{s.status==='submitted'||s.status==='late'?<button className="secondary-button" onClick={()=>void grade(s.id)}>Grade</button>:null}</td></tr>)}</tbody></table>{!loading&&!submissions.length&&<div className="empty-state">No submissions yet.</div>}</div></section>
+  </main>
+}
+
+export function ReportCardWorkspace({schoolId,fullName,role}:{schoolId:string;fullName:string;role:'school_admin'|'principal'|'student'|'parent'}) {
+  const [rows,setRows]=useState<any[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
+  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');const {data,error:e}=await supabase.from('published_student_report_cards').select('student_id,admission_number,first_name,last_name,exam_id,exam_name,academic_year_id,subject_count,marks_obtained,maximum_marks,percentage,subjects_passed,result').order('exam_name');if(e)setError(e.message);else setRows(data??[]);setLoading(false)},[schoolId])
+  useEffect(()=>{void load()},[load])
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • ACADEMIC REPORTS</div><h1>Detailed report cards</h1><p>Welcome, {fullName}. Published exam summaries and subject performance.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}
+    <section className="panel admissions-panel"><div className="panel-heading"><div><h2>Published report cards</h2><p>Only published exams are included.</p></div></div><div className="table-scroll"><table><thead><tr><th>STUDENT</th><th>ADMISSION NO.</th><th>EXAM</th><th>SUBJECTS</th><th>MARKS</th><th>PERCENTAGE</th><th>RESULT</th></tr></thead><tbody>{rows.map(r=><tr key={r.student_id+':'+r.exam_id}><td>{r.first_name} {r.last_name??''}</td><td>{r.admission_number}</td><td>{r.exam_name}</td><td>{r.subjects_passed}/{r.subject_count} passed</td><td>{r.marks_obtained}/{r.maximum_marks}</td><td>{r.percentage}%</td><td>{r.result}</td></tr>)}</tbody></table>{loading&&<div className="empty-state">Loading report cards…</div>}{!loading&&!rows.length&&<div className="empty-state">No published report cards are available.</div>}</div></section>
+  </main>
+}
+
+export function ParentTeacherMessagingWorkspace({schoolId,fullName,role}:{schoolId:string;fullName:string;role:'parent'|'teacher'}) {
+  const [conversations,setConversations]=useState<any[]>([]),[directory,setDirectory]=useState<any[]>([]),[messages,setMessages]=useState<any[]>([])
+  const [selected,setSelected]=useState(''),[newTarget,setNewTarget]=useState(''),[body,setBody]=useState('')
+  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[sending,setSending]=useState(false)
+  const load=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const [c,d]=await Promise.all([
+      supabase.from('parent_teacher_conversations').select('id,student_id,parent_profile_id,teacher_profile_id,class_subject_id,subject,status,created_at').eq('school_id',schoolId).order('created_at',{ascending:false}),
+      role==='parent'?supabase.from('parent_teacher_directory').select('student_id,teacher_profile_id,teacher_name,class_subject_id,subject_name').eq('school_id',schoolId):Promise.resolve({data:[],error:null})
+    ])
+    const failed=[c,d].find(x=>x.error);if(failed?.error)setError(failed.error.message)
+    else{setConversations(c.data??[]);setDirectory(d.data??[]);if(!selected&&c.data?.length)setSelected(c.data[0].id)}
+    setLoading(false)
+  },[schoolId,role,selected])
+  useEffect(()=>{void load()},[load])
+  useEffect(()=>{
+    if(!supabase||!selected){setMessages([]);return}
+    let active=true
+    supabase.from('parent_teacher_messages').select('id,sender_profile_id,body,created_at').eq('school_id',schoolId).eq('conversation_id',selected).order('created_at').then(({data,error:e})=>{if(!active)return;if(e)setError(e.message);else setMessages(data??[])})
+    return ()=>{active=false}
+  },[schoolId,selected])
+  async function startConversation(){
+    if(!supabase||!newTarget)return
+    const target=directory.find(x=>x.class_subject_id===newTarget);if(!target)return
+    const {data:auth}=await supabase.auth.getUser();if(!auth.user)return
+    const {data,error:e}=await supabase.from('parent_teacher_conversations').insert({
+      school_id:schoolId,student_id:target.student_id,parent_profile_id:auth.user.id,
+      teacher_profile_id:target.teacher_profile_id,class_subject_id:target.class_subject_id,
+      subject:target.subject_name,created_by:auth.user.id
+    }).select('id').single()
+    if(e){setError(e.message);return}
+    setSelected(data.id);setNewTarget('');await load()
+  }
+  async function send(e:FormEvent){
+    e.preventDefault();if(!supabase||!selected||!body.trim())return
+    const {data:auth}=await supabase.auth.getUser();if(!auth.user)return
+    setSending(true);setError('')
+    const {error:e2}=await supabase.from('parent_teacher_messages').insert({school_id:schoolId,conversation_id:selected,sender_profile_id:auth.user.id,body:body.trim()})
+    setSending(false);if(e2){setError(e2.message);return}
+    setBody('')
+    const {data}=await supabase.from('parent_teacher_messages').select('id,sender_profile_id,body,created_at').eq('school_id',schoolId).eq('conversation_id',selected).order('created_at')
+    setMessages(data??[])
+  }
+  const active=conversations.find(c=>c.id===selected)
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SCHOOL COMMUNICATION</div><h1>Parent–teacher messages</h1><p>Welcome, {fullName}. Communicate inside verified school relationships.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}
+    {role==='parent'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2><MessageCircle size={17}/> Start a conversation</h2><p>Only teachers assigned to your linked child's current class are listed.</p></div></div><div className="table-toolbar"><select value={newTarget} onChange={e=>setNewTarget(e.target.value)}><option value="">Select teacher and subject</option>{directory.map(d=><option key={d.class_subject_id+':'+d.student_id} value={d.class_subject_id}>{d.teacher_name} · {d.subject_name} · Student {d.student_id.slice(0,8)}</option>)}</select><button className="primary-button" disabled={!newTarget} onClick={()=>void startConversation()}><Plus size={15}/> Start</button></div></section>}
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Conversations</h2><p>{conversations.length} conversations</p></div></div><div className="academic-tabs">{conversations.map(c=><button key={c.id} className={selected===c.id?'academic-tab active':'academic-tab'} onClick={()=>setSelected(c.id)}>{c.subject} · {c.student_id.slice(0,6)}</button>)}</div>{active?<><div className="portal-attendance-list">{messages.map(m=><div key={m.id}><span>{new Date(m.created_at).toLocaleString('en-IN')}</span><strong>{m.sender_profile_id===active.parent_profile_id?'Parent':'Teacher'}: {m.body}</strong></div>)}{!messages.length&&<p>No messages yet. Send the first message below.</p>}</div><form className="admission-form" onSubmit={send}><label className="wizard-field">Message<textarea required maxLength={10000} value={body} onChange={e=>setBody(e.target.value)}/></label><div className="admission-form-actions"><button className="primary-button" disabled={sending||!body.trim()}><Send size={15}/>{sending?' Sending…':' Send message'}</button></div></form></>:<div className="empty-state">{loading?'Loading conversations…':'No conversations yet.'}</div>}</section>
+  </main>
+}
+
+export function SubscriptionBillingWorkspace({fullName}:{fullName:string}) {
+  const [schools,setSchools]=useState<any[]>([]),[invoices,setInvoices]=useState<any[]>([]),[transactions,setTransactions]=useState<any[]>([])
+  const [form,setForm]=useState({school:'',number:'',plan:'Standard',start:'',end:'',due:'',subtotal:'',tax:'0'})
+  const [payment,setPayment]=useState({invoice:'',amount:'',reference:''})
+  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');const [s,i,t]=await Promise.all([
+    supabase.from('schools').select('id,official_name,subscription_plan,subscription_status').order('official_name'),
+    supabase.from('platform_subscription_invoices').select('id,school_id,invoice_number,plan_name,period_start,period_end,due_on,total_amount,status,currency').order('created_at',{ascending:false}),
+    supabase.from('platform_subscription_transactions').select('id,school_id,invoice_id,amount,currency,provider,provider_reference,status,received_at').order('received_at',{ascending:false})
+  ]);const failed=[s,i,t].find(x=>x.error);if(failed?.error)setError(failed.error.message);else{setSchools(s.data??[]);setInvoices(i.data??[]);setTransactions(t.data??[]);setForm(v=>({...v,school:v.school||s.data?.[0]?.id||''}))}setLoading(false)},[])
+  useEffect(()=>{void load()},[load])
+  async function createInvoice(e:FormEvent){e.preventDefault();if(!supabase)return;const {data:auth}=await supabase.auth.getUser();if(!auth.user)return;setSaving(true);setError('');const {error:e2}=await supabase.from('platform_subscription_invoices').insert({school_id:form.school,invoice_number:form.number.trim(),plan_name:form.plan,period_start:form.start,period_end:form.end,due_on:form.due,subtotal:Number(form.subtotal),tax_amount:Number(form.tax),status:'issued',created_by:auth.user.id});setSaving(false);if(e2){setError(e2.message);return}setNotice('Subscription invoice issued.');setForm(v=>({...v,number:'',subtotal:'',tax:'0'}));await load()}
+  async function recordPayment(e:FormEvent){e.preventDefault();if(!supabase)return;const inv=invoices.find(i=>i.id===payment.invoice);if(!inv)return;const {data:auth}=await supabase.auth.getUser();if(!auth.user)return;setSaving(true);setError('');const {error:e2}=await supabase.from('platform_subscription_transactions').insert({school_id:inv.school_id,invoice_id:inv.id,amount:Number(payment.amount),provider:'manual',provider_reference:payment.reference.trim()||null,status:'succeeded',recorded_by:auth.user.id});if(e2){setError(e2.message);setSaving(false);return}const paid=transactions.filter(t=>t.invoice_id===inv.id&&t.status==='succeeded').reduce((n,t)=>n+Number(t.amount),0)+Number(payment.amount);const next=paid>=Number(inv.total_amount)?'paid':'partially_paid';const {error:e3}=await supabase.from('platform_subscription_invoices').update({status:next}).eq('id',inv.id);setSaving(false);if(e3)setError('Payment recorded but invoice status could not be updated: '+e3.message);else setNotice('Manual payment recorded.');setPayment({invoice:'',amount:'',reference:''});await load()}
+  const schoolName=(id:string)=>schools.find(s=>s.id===id)?.official_name??'School'
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • PLATFORM BILLING</div><h1>Subscription billing</h1><p>Welcome, {fullName}. Issue subscription invoices and record verified payments.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    <section className="panel admissions-panel"><div className="panel-heading"><div><h2><FileText size={17}/> Create subscription invoice</h2><p>Creates a billing record; it does not charge a payment method.</p></div></div><form className="admission-form" onSubmit={createInvoice}>
+      <label className="wizard-field">School<select required value={form.school} onChange={e=>setForm({...form,school:e.target.value})}><option value="">Select school</option>{schools.map(s=><option key={s.id} value={s.id}>{s.official_name}</option>)}</select></label>
+      <label className="wizard-field">Invoice number<input required value={form.number} onChange={e=>setForm({...form,number:e.target.value})}/></label>
+      <label className="wizard-field">Plan<input required value={form.plan} onChange={e=>setForm({...form,plan:e.target.value})}/></label>
+      <label className="wizard-field">Period start<input type="date" required value={form.start} onChange={e=>setForm({...form,start:e.target.value})}/></label>
+      <label className="wizard-field">Period end<input type="date" required min={form.start||undefined} value={form.end} onChange={e=>setForm({...form,end:e.target.value})}/></label>
+      <label className="wizard-field">Due date<input type="date" required value={form.due} onChange={e=>setForm({...form,due:e.target.value})}/></label>
+      <label className="wizard-field">Subtotal (₹)<input type="number" min="0" step="0.01" required value={form.subtotal} onChange={e=>setForm({...form,subtotal:e.target.value})}/></label>
+      <label className="wizard-field">Tax (₹)<input type="number" min="0" step="0.01" value={form.tax} onChange={e=>setForm({...form,tax:e.target.value})}/></label>
+      <div className="admission-form-actions"><button className="primary-button" disabled={saving||!schools.length}>{saving?'Saving…':'Issue invoice'}</button></div>
+    </form></section>
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Record manual payment</h2><p>Use only after confirming receipt outside SoulNova.</p></div></div><form className="admission-form" onSubmit={recordPayment}>
+      <label className="wizard-field">Invoice<select required value={payment.invoice} onChange={e=>setPayment({...payment,invoice:e.target.value})}><option value="">Select invoice</option>{invoices.filter(i=>i.status!=='paid'&&i.status!=='void').map(i=><option key={i.id} value={i.id}>{i.invoice_number} · {schoolName(i.school_id)} · ₹{i.total_amount}</option>)}</select></label>
+      <label className="wizard-field">Amount received (₹)<input type="number" min="0.01" step="0.01" required value={payment.amount} onChange={e=>setPayment({...payment,amount:e.target.value})}/></label>
+      <label className="wizard-field">Receipt / bank reference<input value={payment.reference} onChange={e=>setPayment({...payment,reference:e.target.value})}/></label>
+      <div className="admission-form-actions"><button className="primary-button" disabled={saving||!payment.invoice}>{saving?'Saving…':'Record payment'}</button></div>
+    </form></section>
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>Invoices and transactions</h2><p>{invoices.length} invoices · {transactions.length} payment records</p></div></div><div className="table-scroll"><table><thead><tr><th>SCHOOL</th><th>INVOICE</th><th>PERIOD</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody>{invoices.map(i=><tr key={i.id}><td>{schoolName(i.school_id)}</td><td>{i.invoice_number}</td><td>{i.period_start} – {i.period_end}</td><td>₹{Number(i.total_amount).toLocaleString('en-IN')}</td><td>{i.status}</td></tr>)}</tbody></table>{loading&&<div className="empty-state">Loading billing records…</div>}{!loading&&!invoices.length&&<div className="empty-state">No subscription invoices yet.</div>}</div></section>
+  </main>
+}
