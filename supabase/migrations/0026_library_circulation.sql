@@ -103,6 +103,8 @@ begin
   return new;
 end;
 $fn$;
+revoke all on function public.maintain_library_available_copies() from public, anon, authenticated;
+
 drop trigger if exists library_loan_copy_counter on public.library_loans;
 create trigger library_loan_copy_counter
 before insert or update of status,returned_at,book_id,school_id,student_id
