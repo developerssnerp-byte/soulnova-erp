@@ -297,6 +297,7 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const [selectedSchool,setSelectedSchool]=useState('')
   const [announcements,setAnnouncements]=useState<any[]>([])
   const [leaveRequests,setLeaveRequests]=useState<any[]>([])
+  const [transportAssignments,setTransportAssignments]=useState<any[]>([])
   const [reviewNote,setReviewNote]=useState('')
   const [saving,setSaving]=useState(false)
   const [form,setForm]=useState({title:'',body:'',audience:announcementAudiences.map(([role])=>role),status:'draft' as 'draft'|'published'})
@@ -314,6 +315,27 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
     setLoading(false)
   },[section])
   useEffect(()=>{void load()},[load])
+  const loadTransportAssignments=useCallback(async()=>{
+    if(!supabase||section!=='transport'||!selectedSchool){setTransportAssignments([]);return}
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_transport_assignments',school_id:selectedSchool}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setTransportAssignments(data?.assignments??[])
+  },[section,selectedSchool])
+  useEffect(()=>{void loadTransportAssignments()},[loadTransportAssignments])
+  async function deactivatePlatformAssignment(assignmentId:string){
+    if(!supabase||!selectedSchool)return
+    setSaving(true);setError('');setNotice('')
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{
+      action:'deactivate_transport_assignment',school_id:selectedSchool,assignment_id:assignmentId,
+    }})
+    setSaving(false)
+    if(e){setError(e.message);return}
+    if(data?.error){setError(data.error);return}
+    setNotice('Transport assignment deactivated for '+selectedName+'.')
+    await loadTransportAssignments()
+    await load()
+  }
   const loadLeaveRequests=useCallback(async()=>{
     if(!supabase||section!=='hr'||!selectedSchool){setLeaveRequests([]);return}
     const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_leave_requests',school_id:selectedSchool}})
@@ -366,6 +388,11 @@ export function PlatformDepartmentWorkspace({section,fullName}:{section:Platform
   const selectedName=rows.find(row=>row.school_id===selectedSchool)?.school_name??'Selected school'
   return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SUPER ADMIN</div><h1>{titles[section]}</h1><p>Welcome, {fullName}. Cross-school operations with server-side Super Admin authorization and audit logging.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
     {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    {section==='transport'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>Cross-school transport assignments</h2><p>Review the selected school’s student-to-route register and deactivate an assignment when required. Every change is audit logged.</p></div></div>
+      <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
+      <div className="panel-heading" style={{marginTop:20}}><div><h2>Student route register · {selectedName}</h2><p>{transportAssignments.filter(item=>item.is_active).length} active of {transportAssignments.length} latest assignments (maximum 200).</p></div><button className="secondary-button" onClick={()=>void loadTransportAssignments()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh list</button></div>
+      <div className="table-scroll"><table><thead><tr><th>STUDENT</th><th>ROUTE</th><th>VEHICLE</th><th>PICKUP / DROP</th><th>START</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{transportAssignments.map(item=><tr key={item.id}><td><strong>{item.student?item.student.first_name+' '+(item.student.last_name??''):'Student'}</strong><div className="student-count">{item.student?.admission_number??''}</div></td><td>{item.route?item.route.route_code+' · '+item.route.route_name:'Route'}</td><td>{item.vehicle?.registration_number??'—'}</td><td>{item.pickup_point}{item.dropoff_point?' → '+item.dropoff_point:''}</td><td>{item.starts_on}</td><td>{item.is_active?'Active':'Inactive'}</td><td>{item.is_active?<button className="secondary-button" disabled={saving} onClick={()=>void deactivatePlatformAssignment(item.id)}>Deactivate</button>:'—'}</td></tr>)}</tbody></table>{!loading&&!transportAssignments.length&&<div className="empty-state">No transport assignments for this school yet.</div>}</div>
+    </section>}
     {section==='hr'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2>Cross-school leave management</h2><p>Review pending staff leave requests in the selected school. Decisions are verified and audit logged server-side.</p></div></div>
       <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
       <label className="wizard-field">Review note (optional)<input maxLength={2000} value={reviewNote} onChange={event=>setReviewNote(event.target.value)} placeholder="Add a note for the staff member"/></label>
