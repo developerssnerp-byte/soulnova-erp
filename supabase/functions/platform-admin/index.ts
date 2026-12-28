@@ -37,6 +37,13 @@ Deno.serve(async (request) => {
   try { body = await request.json() } catch { return json({ error: 'Request body must be valid JSON.' }, 400) }
   const action = typeof body.action === 'string' ? body.action : ''
   const validAudience = new Set(['school_admin','principal','accountant','hr_manager','teacher','student','parent','librarian','transport_manager'])
+  const auditPlatformRead = async (schoolId: string, actionName: string, entityType: string, rowCount: number) => {
+    const { error } = await admin.from('audit_logs').insert({
+      school_id: schoolId, actor_user_id: auth.user.id, action: actionName,
+      entity_type: entityType, details: { row_count: rowCount, source: 'super_admin_workspace' },
+    })
+    return !error
+  }
 
   if (action === 'list_published_report_cards') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
@@ -44,6 +51,7 @@ Deno.serve(async (request) => {
     const { data: marks, error: marksError } = await admin.from('exam_marks')
       .select('student_id,exam_subject_id,marks_obtained').eq('school_id', schoolId).limit(20000)
     if (marksError) return json({ error: 'Could not load exam marks: ' + marksError.message }, 500)
+    if (!(await auditPlatformRead(schoolId, 'platform_report_cards_viewed', 'student_report_card', marks?.length ?? 0))) return json({ error: 'Report card access could not be audit logged.' }, 500)
     const subjectIds = [...new Set((marks ?? []).map(row => row.exam_subject_id))]
     const studentIds = [...new Set((marks ?? []).map(row => row.student_id))]
     if (!subjectIds.length || !studentIds.length) return json({ success: true, report_cards: [] })
@@ -110,6 +118,7 @@ Deno.serve(async (request) => {
       existing.push(payment)
       paymentsByInvoice.set(payment.invoice_id, existing)
     }
+    if (!(await auditPlatformRead(schoolId, 'platform_school_fee_ledger_viewed', 'fee_invoice', invoices?.length ?? 0))) return json({ error: 'Fee ledger access could not be audit logged.' }, 500)
     return json({ success: true, invoices: (invoices ?? []).map(row => ({
       ...row, student: students.get(row.student_id) ?? null, payments: paymentsByInvoice.get(row.id) ?? [],
     })) })
@@ -132,6 +141,7 @@ Deno.serve(async (request) => {
     if (failed?.error) return json({ error: 'Could not load circulation details: ' + failed.error.message }, 500)
     const books = new Map((booksResult.data ?? []).map(row => [row.id, row]))
     const students = new Map((studentsResult.data ?? []).map(row => [row.id, row]))
+    if (!(await auditPlatformRead(schoolId, 'platform_library_circulation_viewed', 'library_loan', loans?.length ?? 0))) return json({ error: 'Library circulation access could not be audit logged.' }, 500)
     return json({ success: true, loans: (loans ?? []).map(row => ({
       ...row, book: books.get(row.book_id) ?? null, student: students.get(row.student_id) ?? null,
     })) })
@@ -184,6 +194,7 @@ Deno.serve(async (request) => {
     const students = new Map((studentsResult.data ?? []).map(row => [row.id, row]))
     const routes = new Map((routesResult.data ?? []).map(row => [row.id, row]))
     const vehicles = new Map((vehiclesResult.data ?? []).map(row => [row.id, row]))
+    if (!(await auditPlatformRead(schoolId, 'platform_transport_assignments_viewed', 'transport_student_assignment', assignments?.length ?? 0))) return json({ error: 'Transport register access could not be audit logged.' }, 500)
     return json({ success: true, assignments: (assignments ?? []).map(row => ({
       ...row, student: students.get(row.student_id) ?? null,
       route: routes.get(row.route_id) ?? null, vehicle: row.vehicle_id ? vehicles.get(row.vehicle_id) ?? null : null,
@@ -257,6 +268,7 @@ Deno.serve(async (request) => {
       : { data: [], error: null }
     if (profileError) return json({ error: 'Could not load staff names: ' + profileError.message }, 500)
     const profileMap = new Map((profiles ?? []).map(profile => [profile.id, profile]))
+    if (!(await auditPlatformRead(schoolId, 'platform_leave_register_viewed', 'staff_leave_request', requests?.length ?? 0))) return json({ error: 'Leave register access could not be audit logged.' }, 500)
     return json({ success: true, requests: (requests ?? []).map(row => ({ ...row, staff: profileMap.get(row.profile_id) ?? null })) })
   }
 
@@ -301,6 +313,7 @@ Deno.serve(async (request) => {
       .select('id,title,body,audience,status,publish_at,created_at')
       .eq('school_id', schoolId).order('created_at', { ascending: false }).limit(50)
     if (error) return json({ error: 'Could not load school announcements: ' + error.message }, 500)
+    if (!(await auditPlatformRead(schoolId, 'platform_announcements_viewed', 'school_announcement', data?.length ?? 0))) return json({ error: 'Announcement access could not be audit logged.' }, 500)
     return json({ success: true, announcements: data ?? [] })
   }
 
