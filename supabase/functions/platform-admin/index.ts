@@ -38,6 +38,55 @@ Deno.serve(async (request) => {
   const action = typeof body.action === 'string' ? body.action : ''
   const validAudience = new Set(['school_admin','principal','accountant','hr_manager','teacher','student','parent','librarian','transport_manager'])
 
+  if (action === 'list_library_loans') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    const { data: loans, error } = await admin.from('library_loans')
+      .select('id,book_id,student_id,issued_at,due_on,returned_at,status,notes')
+      .eq('school_id', schoolId).order('issued_at', { ascending: false }).limit(200)
+    if (error) return json({ error: 'Could not load library circulation: ' + error.message }, 500)
+    const bookIds = [...new Set((loans ?? []).map(row => row.book_id))]
+    const studentIds = [...new Set((loans ?? []).map(row => row.student_id))]
+    const [booksResult, studentsResult] = await Promise.all([
+      bookIds.length ? admin.from('library_books').select('id,title,author,isbn').eq('school_id', schoolId).in('id', bookIds) : Promise.resolve({ data: [], error: null }),
+      studentIds.length ? admin.from('students').select('id,first_name,last_name,admission_number').eq('school_id', schoolId).in('id', studentIds) : Promise.resolve({ data: [], error: null }),
+    ])
+    const failed = [booksResult, studentsResult].find(result => result.error)
+    if (failed?.error) return json({ error: 'Could not load circulation details: ' + failed.error.message }, 500)
+    const books = new Map((booksResult.data ?? []).map(row => [row.id, row]))
+    const students = new Map((studentsResult.data ?? []).map(row => [row.id, row]))
+    return json({ success: true, loans: (loans ?? []).map(row => ({
+      ...row, book: books.get(row.book_id) ?? null, student: students.get(row.student_id) ?? null,
+    })) })
+  }
+
+  if (action === 'return_library_loan') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    const loanId = typeof body.loan_id === 'string' ? body.loan_id : ''
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    if (!uuidPattern.test(schoolId) || !uuidPattern.test(loanId)) return json({ error: 'Choose a valid school and library loan.' }, 400)
+    const { data: loan, error: lookupError } = await admin.from('library_loans')
+      .select('id,book_id,student_id,status,due_on').eq('id', loanId).eq('school_id', schoolId).maybeSingle()
+    if (lookupError || !loan) return json({ error: 'Library loan was not found in the selected school.' }, 404)
+    if (loan.status !== 'issued') return json({ error: 'Only currently issued books can be returned.' }, 409)
+    const returnedAt = new Date().toISOString()
+    const { data: audit, error: auditError } = await admin.from('audit_logs').insert({
+      school_id: schoolId, actor_user_id: auth.user.id, action: 'platform_library_return',
+      entity_type: 'library_loan', entity_id: loanId,
+      details: { book_id: loan.book_id, student_id: loan.student_id, due_on: loan.due_on, returned_at: returnedAt, source: 'super_admin_workspace' },
+    }).select('id').single()
+    if (auditError || !audit) return json({ error: 'The return could not proceed because its audit record could not be created.' }, 500)
+    const { data: updated, error: updateError } = await admin.from('library_loans')
+      .update({ status: 'returned', returned_at: returnedAt })
+      .eq('id', loanId).eq('school_id', schoolId).eq('status', 'issued')
+      .select('id,status,returned_at').maybeSingle()
+    if (updateError || !updated) {
+      await admin.from('audit_logs').delete().eq('id', audit.id)
+      return json({ error: 'The book could not be returned. The loan may already have been closed.' }, 409)
+    }
+    return json({ success: true, loan: updated })
+  }
+
   if (action === 'list_transport_assignments') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
