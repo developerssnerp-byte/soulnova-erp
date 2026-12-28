@@ -38,6 +38,16 @@ Deno.serve(async (request) => {
   const action = typeof body.action === 'string' ? body.action : ''
   const validAudience = new Set(['school_admin','principal','accountant','hr_manager','teacher','student','parent','librarian','transport_manager'])
 
+  if (action === 'list_published_report_cards') {
+    const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
+    const { data, error } = await admin.from('published_student_report_cards')
+      .select('student_id,admission_number,first_name,last_name,exam_id,exam_name,academic_year_id,subject_count,marks_obtained,maximum_marks,percentage,subjects_passed,result')
+      .eq('school_id', schoolId).order('exam_name').limit(250)
+    if (error) return json({ error: 'Could not load published report cards: ' + error.message }, 500)
+    return json({ success: true, report_cards: data ?? [] })
+  }
+
   if (action === 'list_school_fee_ledger') {
     const schoolId = typeof body.school_id === 'string' ? body.school_id : ''
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) return json({ error: 'Choose a valid school.' }, 400)
