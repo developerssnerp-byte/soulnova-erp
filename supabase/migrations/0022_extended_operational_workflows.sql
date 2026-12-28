@@ -98,7 +98,8 @@ for update to authenticated
 using (school_id=public.current_soul_school()
   and public.current_soul_role() in ('school_admin','principal','hr_manager'))
 with check (school_id=public.current_soul_school()
-  and public.current_soul_role() in ('school_admin','principal','hr_manager'));
+  and public.current_soul_role() in ('school_admin','principal','hr_manager')
+  and (status not in ('approved','rejected') or reviewed_by=(select auth.uid())));
 grant select,insert,update on public.staff_leave_requests to authenticated;
 
 create table public.homework_assignments (
@@ -123,6 +124,33 @@ create table public.homework_assignments (
     references public.sections(id,school_id) on delete restrict,
   constraint homework_dates_valid check (due_on >= assigned_on)
 );
+create or replace function public.validate_homework_section_scope()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+declare assigned_class uuid;
+begin
+  select cs.class_id into assigned_class
+  from public.class_subjects cs
+  where cs.id=new.class_subject_id and cs.school_id=new.school_id;
+  if assigned_class is null then
+    raise exception 'Homework subject assignment was not found in this school.';
+  end if;
+  if new.section_id is not null and not exists (
+    select 1 from public.sections s
+    where s.id=new.section_id and s.school_id=new.school_id and s.class_id=assigned_class
+  ) then
+    raise exception 'Selected section does not belong to the assigned class.';
+  end if;
+  return new;
+end;
+$;
+create trigger homework_section_scope_guard
+before insert or update of school_id,class_subject_id,section_id
+on public.homework_assignments
+for each row execute function public.validate_homework_section_scope();
+
 create index homework_school_due_idx on public.homework_assignments(school_id,due_on,status);
 alter table public.homework_assignments enable row level security;
 create policy homework_read on public.homework_assignments
@@ -150,8 +178,18 @@ for select to authenticated using (
     ))
   )
 );
-create policy homework_manage on public.homework_assignments
-for all to authenticated
+create policy homework_insert on public.homework_assignments
+for insert to authenticated with check (
+  school_id=public.current_soul_school()
+  and created_by=(select auth.uid())
+  and (public.current_soul_role() in ('school_admin','principal')
+    or exists (select 1 from public.class_subjects cs
+      where cs.id=homework_assignments.class_subject_id
+        and cs.school_id=homework_assignments.school_id
+        and cs.teacher_id=(select auth.uid())))
+);
+create policy homework_update on public.homework_assignments
+for update to authenticated
 using (school_id=public.current_soul_school()
   and (public.current_soul_role() in ('school_admin','principal')
     or exists (select 1 from public.class_subjects cs
@@ -159,13 +197,20 @@ using (school_id=public.current_soul_school()
         and cs.school_id=homework_assignments.school_id
         and cs.teacher_id=(select auth.uid()))))
 with check (school_id=public.current_soul_school()
-  and created_by=(select auth.uid())
-  and (public.current_soul_role() in ('school_admin','principal','teacher'))
   and (public.current_soul_role() in ('school_admin','principal')
     or exists (select 1 from public.class_subjects cs
       where cs.id=homework_assignments.class_subject_id
         and cs.school_id=homework_assignments.school_id
         and cs.teacher_id=(select auth.uid()))));
+create policy homework_delete on public.homework_assignments
+for delete to authenticated using (
+  school_id=public.current_soul_school()
+  and (public.current_soul_role() in ('school_admin','principal')
+    or exists (select 1 from public.class_subjects cs
+      where cs.id=homework_assignments.class_subject_id
+        and cs.school_id=homework_assignments.school_id
+        and cs.teacher_id=(select auth.uid())))
+);
 grant select,insert,update,delete on public.homework_assignments to authenticated;
 
 create table public.homework_submissions (
@@ -218,21 +263,6 @@ for insert to authenticated with check (
       and l.student_id=homework_submissions.student_id
       and l.profile_id=(select auth.uid()) and l.relationship='student')
 );
-create policy homework_submissions_student_update on public.homework_submissions
-for update to authenticated
-using (school_id=public.current_soul_school()
-  and public.current_soul_role()='student'
-  and status in ('not_submitted','returned')
-  and exists (select 1 from public.student_profile_links l
-    where l.school_id=homework_submissions.school_id
-      and l.student_id=homework_submissions.student_id
-      and l.profile_id=(select auth.uid()) and l.relationship='student'))
-with check (school_id=public.current_soul_school()
-  and public.current_soul_role()='student'
-  and exists (select 1 from public.student_profile_links l
-    where l.school_id=homework_submissions.school_id
-      and l.student_id=homework_submissions.student_id
-      and l.profile_id=(select auth.uid()) and l.relationship='student'));
 create policy homework_submissions_teacher_grade on public.homework_submissions
 for update to authenticated
 using (school_id=public.current_soul_school()
@@ -270,7 +300,8 @@ create table public.parent_teacher_conversations (
     references public.profiles(id,school_id) on delete cascade,
   constraint conversation_class_subject_school foreign key (class_subject_id,school_id)
     references public.class_subjects(id,school_id) on delete cascade,
-  constraint conversation_unique unique(student_id,parent_profile_id,teacher_profile_id,class_subject_id)
+  constraint conversation_unique unique(student_id,parent_profile_id,teacher_profile_id,class_subject_id),
+  constraint conversation_id_school_unique unique(id,school_id)
 );
 create index parent_teacher_conversations_school_updated_idx
   on public.parent_teacher_conversations(school_id,updated_at desc);
@@ -311,7 +342,6 @@ create table public.parent_teacher_messages (
   conversation_id uuid not null,
   sender_profile_id uuid not null,
   body text not null,
-  read_at timestamptz,
   created_at timestamptz not null default now(),
   constraint parent_teacher_message_conversation_school foreign key (conversation_id,school_id)
     references public.parent_teacher_conversations(id,school_id) on delete cascade,
@@ -353,7 +383,7 @@ with check (school_id=public.current_soul_school()
     where c.id=parent_teacher_messages.conversation_id
       and c.school_id=parent_teacher_messages.school_id
       and (c.parent_profile_id=(select auth.uid()) or c.teacher_profile_id=(select auth.uid()))));
-grant select,insert,update on public.parent_teacher_messages to authenticated;
+grant select,insert on public.parent_teacher_messages to authenticated;
 
 create table public.platform_subscription_invoices (
   id uuid primary key default gen_random_uuid(),
@@ -372,7 +402,8 @@ create table public.platform_subscription_invoices (
   created_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint subscription_invoice_period_valid check (period_end>=period_start)
+  constraint subscription_invoice_period_valid check (period_end>=period_start),
+  constraint subscription_invoice_id_school_unique unique(id,school_id)
 );
 create index platform_subscription_invoices_school_idx
   on public.platform_subscription_invoices(school_id,due_on desc);
