@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': Deno.env.get('APP_ORIGIN') ?? '*',
+  'Access-Control-Allow-Origin': Deno.env.get('APP_ORIGIN') ?? 'https://soulnova-erp.onrender.com',
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -84,8 +85,8 @@ Deno.serve(async (request) => {
     const inviteOptions: { data: Record<string, unknown>; redirectTo?: string } = {
       data: { full_name: fullName, role: targetRole, school_id: schoolId },
     }
-    const appUrl = Deno.env.get('APP_URL')
-    if (appUrl) inviteOptions.redirectTo = appUrl
+    const appUrl = Deno.env.get('APP_URL') ?? 'https://soulnova-erp.onrender.com/?invite=accept'
+    inviteOptions.redirectTo = appUrl
     const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, inviteOptions)
     if (inviteError || !invitation.user) throw new Error(inviteError?.message ?? 'Could not send the invitation.')
     invitedUserId = invitation.user.id
