@@ -16,6 +16,7 @@ export default function UserDirectory({schoolId=null,actorRole='super_admin',sup
   const [status,setStatus]=useState('all')
   const [showInvite,setShowInvite]=useState(false)
   const [notice,setNotice]=useState('')
+  const [resetBusyId,setResetBusyId]=useState<string|null>(null)
   const loadProfiles=useCallback(async()=>{
     if(!supabase){setError('Supabase is not configured.');setLoading(false);return}
     setLoading(true);setError('')
@@ -31,6 +32,15 @@ export default function UserDirectory({schoolId=null,actorRole='super_admin',sup
     const matches=!term||profile.full_name.toLowerCase().includes(term)||profile.id.toLowerCase().includes(term)||(profile.phone??'').toLowerCase().includes(term)
     return matches&&(role==='all'||profile.role===role)&&(status==='all'||profile.account_status===status)
   }),[profiles,query,role,status])
+  async function sendReset(userId:string){
+    if(!supabase)return
+    setResetBusyId(userId);setNotice('');setError('')
+    const {data,error:invokeError}=await supabase.functions.invoke('admin-password-reset',{body:{user_id:userId}})
+    setResetBusyId(null)
+    if(invokeError||data?.error){setError(invokeError?.message||data.error);return}
+    setNotice(data?.message||'Password reset email requested.')
+  }
+  const canManagePasswords=superAdmin||actorRole==='school_admin'||actorRole==='principal'
   const activeCount=profiles.filter(p=>p.account_status==='active').length
   const pendingCount=profiles.filter(p=>p.account_status==='invitation_pending').length
   return <section className="directory-page">
