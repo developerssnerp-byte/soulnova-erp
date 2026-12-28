@@ -56,13 +56,6 @@ export default function SuperAdminDemoAccess({ onComplete, onCancel }: Props) {
     } finally {
       setBusy(false)
     }
-    setResults(data?.results ?? [])
-    if (data?.success) {
-      setPasswords({})
-      onComplete()
-    } else {
-      setError('Some accounts need attention. Review the status list below.')
-    }
   }
 
   return (
