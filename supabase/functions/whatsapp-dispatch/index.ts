@@ -130,17 +130,19 @@ Deno.serve(async request => {
     if(actor.role!=='parent'||!schoolValid||actor.school_id!==schoolId)return json({error:'Only the signed-in parent can verify their own phone number.'},403)
     const pepper=Deno.env.get('WHATSAPP_OTP_PEPPER')
     if(!pepper)return json({error:'Phone verification is not configured yet.'},503)
-    const [{data:consent},{data:settings},{data:template}]=await Promise.all([
+    const [{data:consent},{data:settings},{data:template},{data:recentCode}]=await Promise.all([
       admin.from('whatsapp_parent_consents').select('phone_e164,consent_status').eq('school_id',schoolId).eq('profile_id',actor.id).maybeSingle(),
       admin.from('whatsapp_school_settings').select('phone_number_id,enabled').eq('school_id',schoolId).maybeSingle(),
       admin.from('whatsapp_message_templates').select('template_name,language_code').eq('school_id',schoolId).eq('event_key','phone_verification').eq('active',true).eq('approved',true).maybeSingle(),
+      admin.from('whatsapp_phone_verification_codes').select('created_at,consumed_at').eq('school_id',schoolId).eq('profile_id',actor.id).maybeSingle(),
     ])
     if(!consent||consent.consent_status!=='opted_in')return json({error:'Opt in to WhatsApp notifications before verifying your number.'},409)
     if(!settings?.enabled||!template)return json({error:'The school WhatsApp connection or approved verification template is not ready.'},409)
+    if(recentCode&&!recentCode.consumed_at&&Date.now()-new Date(recentCode.created_at).getTime()<60_000)return json({error:'Please wait one minute before requesting another verification code.'},429)
     const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
     const codeHash=await hashOtp(pepper,schoolId,actor.id,consent.phone_e164,code)
     const expiresAt=new Date(Date.now()+10*60*1000).toISOString()
-    const {error:saveError}=await admin.from('whatsapp_phone_verification_codes').upsert({school_id:schoolId,profile_id:actor.id,phone_e164:consent.phone_e164,code_hash:codeHash,expires_at:expiresAt,attempts:0,consumed_at:null},{onConflict:'school_id,profile_id'})
+    const {error:saveError}=await admin.from('whatsapp_phone_verification_codes').upsert({school_id:schoolId,profile_id:actor.id,phone_e164:consent.phone_e164,code_hash:codeHash,expires_at:expiresAt,attempts:0,consumed_at:null,created_at:new Date().toISOString()},{onConflict:'school_id,profile_id'})
     if(saveError)return json({error:'Could not start phone verification.'},500)
     try{await sendTemplate(settings.phone_number_id,consent.phone_e164,template.template_name,template.language_code,[code],true)}
     catch(error){await admin.from('whatsapp_phone_verification_codes').delete().eq('school_id',schoolId).eq('profile_id',actor.id).eq('code_hash',codeHash);return json({error:error instanceof Error?error.message:'WhatsApp verification message failed.'},502)}
@@ -180,18 +182,23 @@ Deno.serve(async request => {
   if(action==='dispatch_due'){
     if(!isSuper)return json({error:'Only the platform Super Admin can run the WhatsApp dispatch worker.'},403)
     if(!Deno.env.get('WHATSAPP_ACCESS_TOKEN')||!Deno.env.get('WHATSAPP_GRAPH_VERSION'))return json({error:'Set WHATSAPP_ACCESS_TOKEN and WHATSAPP_GRAPH_VERSION in Supabase Edge Function secrets.'},503)
+    const staleBefore=new Date(Date.now()-10*60*1000).toISOString()
+    await admin.from('whatsapp_delivery_logs').update({status:'queued',next_attempt_at:new Date().toISOString(),last_error:'Recovered a stale dispatch lease.',updated_at:new Date().toISOString()}).eq('status','sending').lt('updated_at',staleBefore)
+    const {error:reminderError}=await admin.rpc('enqueue_whatsapp_exam_reminders',{p_days:1})
+    if(reminderError)return json({error:'Upcoming exam reminders could not be queued: '+reminderError.message},500)
     const {data:queue,error}=await admin.from('whatsapp_delivery_logs').select('id,school_id,recipient_profile_id,event_key,event_ref,phone_e164,template_name,language_code,template_params,attempt_count').eq('status','queued').lte('next_attempt_at',new Date().toISOString()).order('created_at').limit(50)
     if(error)return json({error:'Could not load WhatsApp delivery queue: '+error.message},500)
     let sent=0,failed=0,skipped=0
     for(const item of queue??[]){
       const {data:claimed}=await admin.from('whatsapp_delivery_logs').update({status:'sending',attempt_count:item.attempt_count+1,updated_at:new Date().toISOString()}).eq('id',item.id).eq('status','queued').select('id').maybeSingle()
       if(!claimed)continue
-      const [{data:settings},{data:consent}]=await Promise.all([
+      const [{data:settings},{data:consent},{data:template}]=await Promise.all([
         admin.from('whatsapp_school_settings').select('phone_number_id,enabled').eq('school_id',item.school_id).maybeSingle(),
         admin.from('whatsapp_parent_consents').select('phone_e164,consent_status,phone_verified_at').eq('school_id',item.school_id).eq('profile_id',item.recipient_profile_id).maybeSingle(),
+        admin.from('whatsapp_message_templates').select('id').eq('school_id',item.school_id).eq('event_key',item.event_key).eq('template_name',item.template_name).eq('language_code',item.language_code).eq('active',true).eq('approved',true).maybeSingle(),
       ])
-      if(!settings?.enabled||!consent||consent.consent_status!=='opted_in'||!consent.phone_verified_at||consent.phone_e164!==item.phone_e164){
-        await admin.from('whatsapp_delivery_logs').update({status:'skipped',last_error:'School connection or verified parent consent is no longer active.',updated_at:new Date().toISOString()}).eq('id',item.id)
+      if(!settings?.enabled||!consent||consent.consent_status!=='opted_in'||!consent.phone_verified_at||consent.phone_e164!==item.phone_e164||!template){
+        await admin.from('whatsapp_delivery_logs').update({status:'skipped',last_error:'School connection, approved template or verified parent consent is no longer active.',updated_at:new Date().toISOString()}).eq('id',item.id)
         skipped++;continue
       }
       try{
