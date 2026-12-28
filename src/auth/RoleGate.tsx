@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   ShieldCheck, School, GraduationCap, Wallet, UserRound, BookOpen,
-  Users, Bus, Library, LockKeyhole, ArrowRight, CheckCircle2,
+  Users, Bus, Library, LockKeyhole, ArrowRight, ChevronLeft,
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import SchoolWorkspace from '../schools/SchoolWorkspace'
@@ -32,6 +32,7 @@ export default function RoleGate() {
   const [email,setEmail]=useState('')
   const [password,setPassword]=useState('')
   const [selectedWorkspace,setSelectedWorkspace]=useState('super_admin')
+  const [showLogin,setShowLogin]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
 
@@ -75,30 +76,40 @@ export default function RoleGate() {
           <div><div className="auth-brand-name">SoulNova</div><div className="auth-brand-tagline">SMART. FAST. UNSTOPPABLE.</div></div>
           <span className="auth-secure-label"><LockKeyhole size={13}/> SECURE ACCESS</span>
         </header>
-        <div className="auth-workspace-intro">
-          <p className="auth-eyebrow">ONE PLATFORM · TEN WORKSPACES</p>
-          <h1>Choose your workspace</h1>
-          <p>Select a module, then sign in with your authorized SoulNova account.</p>
-        </div>
-        <div className="auth-workspace-grid" aria-label="Choose a SoulNova workspace">
-          {workspaces.map(item=>{
-            const Icon=item.icon
-            const selected=selectedWorkspace===item.role
-            return <button type="button" key={item.role} className={`auth-workspace-option ${selected?'selected':''}`} aria-pressed={selected} onClick={()=>setSelectedWorkspace(item.role)}>
-              <span className="auth-workspace-option-icon"><Icon size={19}/></span>
-              <span className="auth-workspace-option-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
-              <span className="auth-workspace-check">{selected?<CheckCircle2 size={18}/>:<span/>}</span>
-            </button>
-          })}
-        </div>
-        <form onSubmit={signIn} className="auth-form auth-workspace-form">
-          <div className="auth-selected-label">Selected workspace: <strong>{workspaces.find(w=>w.role===selectedWorkspace)?.label}</strong></div>
-          <label>Email address<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
-          <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
-          {error&&<p className="auth-error">{error}</p>}
-          <button className="auth-submit" disabled={busy}>{busy?'Signing in…': 'Sign in to selected workspace'} <ArrowRight size={17}/></button>
-          <p className="auth-workspace-note">Workspace selection never changes account permissions. Your assigned role and school access are verified after sign-in. Platform-wide workspace switching is available only to an active Super Admin.</p>
-        </form>
+        {!showLogin ? <>
+          <div className="auth-workspace-intro">
+            <p className="auth-eyebrow">ONE PLATFORM · TEN WORKSPACES</p>
+            <h1>Choose your workspace</h1>
+            <p>Select your role to continue to its secure sign-in.</p>
+          </div>
+          <div className="auth-workspace-grid auth-workspace-directory" aria-label="SoulNova workspaces">
+            {workspaces.map((item,index)=>{
+              const Icon=item.icon
+              return <button type="button" key={item.role} className="auth-workspace-option auth-workspace-directory-card" onClick={()=>{setSelectedWorkspace(item.role);setError('');setShowLogin(true)}}>
+                <span className="auth-workspace-card-top"><span>{String(index+1).padStart(2,'0')}</span><span className="auth-workspace-option-icon"><Icon size={21}/></span></span>
+                <strong className="auth-workspace-card-title">{item.label}</strong>
+                <small className="auth-workspace-card-description">{item.description}</small>
+                <span className="auth-workspace-card-action">View in workspace <ArrowRight size={17}/></span>
+              </button>
+            })}
+          </div>
+          <p className="auth-workspace-note auth-directory-note">Choose a workspace to continue. Access is always checked against your authorized account.</p>
+        </> : <>
+          <div className="auth-login-heading">
+            <button type="button" className="auth-back-button" onClick={()=>{setShowLogin(false);setPassword('');setError('')}}><ChevronLeft size={17}/> All workspaces</button>
+            <p className="auth-eyebrow">SECURE WORKSPACE ACCESS</p>
+            <h1>{workspaces.find(w=>w.role===selectedWorkspace)?.label} login</h1>
+            <p>Sign in with the account assigned to this workspace.</p>
+          </div>
+          <form onSubmit={signIn} className="auth-form auth-workspace-form">
+            <div className="auth-selected-label">Workspace: <strong>{workspaces.find(w=>w.role===selectedWorkspace)?.label}</strong></div>
+            <label>Email address<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+            <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+            {error&&<p className="auth-error">{error}</p>}
+            <button className="auth-submit" disabled={busy}>{busy?'Signing in…': 'Sign in securely'} <ArrowRight size={17}/></button>
+            <p className="auth-workspace-note">Workspace selection does not grant permissions. Your account role and school access are verified after sign-in. Only an active Super Admin can access all workspaces.</p>
+          </form>
+        </>}
       </section>
     </main>
   )
