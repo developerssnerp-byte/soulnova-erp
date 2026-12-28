@@ -230,3 +230,9 @@
 .status-badge.status-danger{background:#fff1f0;color:#b42318}
 .admission-form h3{grid-column:1/-1;margin:0;color:#14213d;font:700 15px 'Plus Jakarta Sans',Inter,sans-serif}
 @media(max-width:720px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:11px}.stat-card strong{font-size:20px}}
+
+.auth-text-button{border:0;background:transparent;color:#356ae6;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 0}
+.auth-forgot{align-self:flex-end;margin-top:-8px}
+.auth-success{margin:0;padding:10px 12px;border:1px solid #ccebd9;border-radius:8px;background:#f0fbf5;color:#18794e;font-size:11px;line-height:1.55}
+.auth-footnote{display:flex;align-items:center;gap:7px}
+.auth-footnote svg{flex:none;color:#6f89b8}
