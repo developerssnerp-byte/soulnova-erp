@@ -285,25 +285,76 @@ export function SubscriptionBillingWorkspace({fullName}:{fullName:string}) {
 }
 
 type PlatformSection='overview'|'academics'|'finance'|'hr'|'transport'|'library'|'communication'|'reports'
+const announcementAudiences = [
+  ['school_admin','School Admin'],['principal','Principal'],['accountant','Accountant'],
+  ['hr_manager','HR Manager'],['teacher','Teacher'],['student','Student'],
+  ['parent','Parent'],['librarian','Librarian'],['transport_manager','Transport Manager'],
+] as const
+
 export function PlatformDepartmentWorkspace({section,fullName}:{section:PlatformSection;fullName:string}) {
   const [rows,setRows]=useState<any[]>([])
-  const [loading,setLoading]=useState(true),[error,setError]=useState('')
+  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('')
+  const [selectedSchool,setSelectedSchool]=useState('')
+  const [announcements,setAnnouncements]=useState<any[]>([])
+  const [saving,setSaving]=useState(false)
+  const [form,setForm]=useState({title:'',body:'',audience:announcementAudiences.map(([role])=>role),status:'draft' as 'draft'|'published'})
   const load=useCallback(async()=>{
     if(!supabase)return
     setLoading(true);setError('')
     const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{section}})
     if(e)setError(e.message)
     else if(data?.error)setError(data.error)
-    else setRows(data?.schools??[])
+    else {
+      const nextRows=data?.schools??[]
+      setRows(nextRows)
+      setSelectedSchool(current=>nextRows.some((school:any)=>school.school_id===current)?current:(nextRows[0]?.school_id??''))
+    }
     setLoading(false)
   },[section])
   useEffect(()=>{void load()},[load])
+  const loadAnnouncements=useCallback(async()=>{
+    if(!supabase||section!=='communication'||!selectedSchool){setAnnouncements([]);return}
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{action:'list_announcements',school_id:selectedSchool}})
+    if(e)setError(e.message)
+    else if(data?.error)setError(data.error)
+    else setAnnouncements(data?.announcements??[])
+  },[section,selectedSchool])
+  useEffect(()=>{void loadAnnouncements()},[loadAnnouncements])
+  async function saveAnnouncement(event:FormEvent){
+    event.preventDefault()
+    if(!supabase||!selectedSchool)return
+    setSaving(true);setError('');setNotice('')
+    const {data,error:e}=await supabase.functions.invoke('platform-admin',{body:{
+      action:'create_announcement',school_id:selectedSchool,title:form.title,body:form.body,
+      audience:form.audience,status:form.status,
+    }})
+    setSaving(false)
+    if(e){setError(e.message);return}
+    if(data?.error){setError(data.error);return}
+    setNotice(form.status==='published'?'Announcement published to the selected school.':'Announcement saved as a draft.')
+    setForm({title:'',body:'',audience:announcementAudiences.map(([role])=>role),status:'draft'})
+    await loadAnnouncements()
+    await load()
+  }
   const metricKeys=Object.keys(rows[0]?.metrics??{})
   const titles:Record<PlatformSection,string>={overview:'Platform overview',academics:'Academic operations',finance:'Finance operations',hr:'HR & payroll operations',transport:'Transport operations',library:'Library operations',communication:'Communication operations',reports:'Platform reports'}
   const labels:Record<string,string>={students:'Students',profiles:'Staff profiles',attendance_records:'Attendance records',exams:'Exams',fee_invoices:'Fee invoices',transport_student_assignments:'Transport assignments',library_books:'Library books',staff_leave_requests:'Leave requests',homework_assignments:'Homework',parent_teacher_conversations:'Parent conversations',classes:'Classes',subjects:'Subjects',exam_marks:'Exam marks',fee_payments:'Fee payments',staff_salary_profiles:'Salary profiles',payroll_runs:'Payroll runs',transport_routes:'Routes',transport_vehicles:'Vehicles',school_announcements:'Announcements',parent_teacher_messages:'Messages'}
-  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SUPER ADMIN</div><h1>{titles[section]}</h1><p>Welcome, {fullName}. Secure cross-school operational summaries.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
-    {error&&<div className="wizard-error" role="alert">{error}</div>}
-    <section className="panel admissions-panel"><div className="panel-heading"><div><h2>School-level metrics</h2><p>Aggregated counts only. Individual student, parent and staff records remain protected inside each school workspace.</p></div><strong>{rows.length} schools</strong></div>
+  const selectedName=rows.find(row=>row.school_id===selectedSchool)?.school_name??'Selected school'
+  return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SUPER ADMIN</div><h1>{titles[section]}</h1><p>Welcome, {fullName}. Cross-school operations with server-side Super Admin authorization and audit logging.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+    {error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+    {section==='communication'&&<section className="panel admissions-panel"><div className="panel-heading"><div><h2><MessageCircle size={17}/> School announcements</h2><p>Publish or save a draft for one selected school. Every create action is recorded in the audit log.</p></div></div>
+      <label className="wizard-field">School<select required value={selectedSchool} onChange={event=>setSelectedSchool(event.target.value)}><option value="">Select school</option>{rows.map(row=><option key={row.school_id} value={row.school_id}>{row.school_name} · {row.school_code??row.school_status}</option>)}</select></label>
+      {selectedSchool?<form className="admission-form" onSubmit={saveAnnouncement}>
+        <label className="wizard-field">Announcement title<input required maxLength={180} value={form.title} onChange={event=>setForm({...form,title:event.target.value})}/></label>
+        <label className="wizard-field">Message<textarea required maxLength={12000} rows={5} value={form.body} onChange={event=>setForm({...form,body:event.target.value})}/></label>
+        <label className="wizard-field">Audience<select multiple required value={form.audience} onChange={event=>setForm({...form,audience:Array.from(event.target.selectedOptions,option=>option.value)})}>{announcementAudiences.map(([role,label])=><option key={role} value={role}>{label}</option>)}</select><span className="student-count">Hold Ctrl (Windows) or Command (Mac) to select multiple audiences.</span></label>
+        <label className="wizard-field">Action<select value={form.status} onChange={event=>setForm({...form,status:event.target.value as 'draft'|'published'})}><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label>
+        <div className="admission-form-actions"><button className="primary-button" disabled={saving||!form.audience.length}>{saving?'Saving…':form.status==='published'?'Publish announcement':'Save draft'}</button></div>
+      </form>:<div className="empty-state">Register a school before creating school announcements.</div>}
+      <div className="panel-heading" style={{marginTop:20}}><div><h2>Recent announcements · {selectedName}</h2><p>{announcements.length} latest records (maximum 50).</p></div><button className="secondary-button" onClick={()=>void loadAnnouncements()} disabled={!selectedSchool}><RefreshCw size={14}/> Refresh list</button></div>
+      <div className="table-scroll"><table><thead><tr><th>TITLE</th><th>AUDIENCE</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{announcements.map(item=><tr key={item.id}><td><strong>{item.title}</strong><div className="student-count">{item.body}</div></td><td>{item.audience.map((role:string)=>announcementAudiences.find(([key])=>key===role)?.[1]??role).join(', ')}</td><td>{item.status}</td><td>{new Date(item.created_at).toLocaleString('en-IN')}</td></tr>)}</tbody></table>{!loading&&!announcements.length&&<div className="empty-state">No announcements for this school yet.</div>}</div>
+    </section>}
+    <section className="panel admissions-panel" style={{marginTop:16}}><div className="panel-heading"><div><h2>School-level metrics</h2><p>Aggregated counts only. Individual student, parent and staff records remain protected inside each school workspace.</p></div><strong>{rows.length} schools</strong></div>
       <div className="table-scroll"><table><thead><tr><th>SCHOOL</th><th>STATUS</th>{metricKeys.map(k=><th key={k}>{labels[k]??k}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.school_id}><td><strong>{r.school_name}</strong><div className="student-count">{r.school_code??''}</div></td><td>{r.school_status}</td>{metricKeys.map(k=><td key={k}>{Number(r.metrics[k]??0).toLocaleString('en-IN')}</td>)}</tr>)}</tbody></table>{loading&&<div className="empty-state">Loading secure platform summaries…</div>}{!loading&&!rows.length&&!error&&<div className="empty-state">No schools are registered yet.</div>}</div>
     </section>
   </main>
