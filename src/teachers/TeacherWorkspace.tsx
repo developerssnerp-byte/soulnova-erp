@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useState} from 'react'
 import {CalendarDays,RefreshCw,BookOpen} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 import TeacherExamMarks from './TeacherExamMarks'
@@ -10,7 +10,7 @@ type Slot={id:string;class_subject_id:string;day_of_week:number;starts_at:string
 const days=['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 export default function TeacherWorkspace({fullName,schoolId}:{fullName:string;schoolId:string}){
  const [assignments,setAssignments]=useState<Assignment[]>([]),[slots,setSlots]=useState<Slot[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
- async function load(){
+ const load=useCallback(async()=>{
   if(!supabase)return
   setLoading(true);setError('')
   const {data:auth}=await supabase.auth.getUser()
@@ -21,8 +21,8 @@ export default function TeacherWorkspace({fullName,schoolId}:{fullName:string;sc
   const ids=list.map(x=>x.id)
   if(ids.length){const {data:t,error:te}=await supabase.from('timetable_entries').select('id,class_subject_id,day_of_week,starts_at,ends_at,room,section_id').eq('school_id',schoolId).in('class_subject_id',ids).order('day_of_week').order('starts_at');if(te)setError(te.message);else setSlots((t??[]) as Slot[])}else setSlots([])
   setLoading(false)
- }
- useEffect(()=>{void load()},[schoolId])
+ },[schoolId])
+ useEffect(()=>{void load()},[load])
  const assignment=(id:string)=>assignments.find(a=>a.id===id)
  return <><nav className="school-workspace-nav"><div className="school-nav-brand"><strong>SoulNova</strong><small>Teacher workspace</small></div><div className="school-nav-links"><a href="#teacher-dashboard">Dashboard</a><a href="#teacher-classes">My classes</a><a href="#teacher-attendance">Attendance</a><a href="#teacher-timetable">Timetable</a><a href="#teacher-exams">Examinations</a><a href="#teacher-notices">Notices</a><a href="#teacher-homework">Homework</a><a href="#teacher-messages">Messages</a></div><button className="secondary-button school-nav-logout" onClick={()=>void supabase?.auth.signOut()}>Sign out</button></nav><div className="workspace-topbar"><div><span className="workspace-topbar-title">Teacher workspace</span><span className="workspace-topbar-subtitle">Assigned classes and learning</span></div><div className="workspace-topbar-user"><span>{fullName}</span><span className="workspace-avatar">{fullName.slice(0,1).toUpperCase()}</span></div></div><main id="teacher-dashboard" className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • TEACHER WORKSPACE</div><h1>My teaching dashboard</h1><p>Welcome, {fullName}. Your assigned subjects and timetable.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
  {error&&<div className="wizard-error" role="alert">{error}</div>}
