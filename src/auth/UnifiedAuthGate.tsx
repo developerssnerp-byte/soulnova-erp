@@ -76,6 +76,7 @@ export default function UnifiedAuthGate({ children }: Props) {
         return
       }
 
+      // Complete verified invitations before allowing the role workspace to render.
       if (data.account_status === 'invitation_pending') {
         const { error: activationError } = await supabase.functions.invoke('activate-invited-user')
         if (!active) return
