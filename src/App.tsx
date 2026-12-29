@@ -59,6 +59,7 @@ export default function App({ fullName = 'Super Admin', initialSection = 'Overvi
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
+          <img className="soulnova-brand-logo" src="/soulnova-logo.png" alt="SoulNova — Smart. Fast. Unstoppable." />
           <div><div className="brand-name">SoulNova</div><div className="brand-caption">SCHOOL ECOSYSTEM</div></div>
           <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={18}/></button>
         </div>
