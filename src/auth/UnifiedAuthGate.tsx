@@ -154,9 +154,7 @@ export default function UnifiedAuthGate({ children }: Props) {
   if (session && profile?.account_status === 'active' && profile.role !== 'super_admin') {
     const portal = portalInfo[profile.role]
     const Icon = portal.Icon
-    const selected = workspaces.find(item => item.role === selectedRole)
-    const roleMismatch = selectedRole !== profile.role
-    return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><Icon size={24}/></div><p className="auth-eyebrow">SOULNOVA WORKSPACE</p><h1>{portal.title}</h1><p className="auth-description">Welcome, {profile.full_name}. Your verified account is signed in as <strong>{profile.role.replace('_', ' ')}</strong>.</p><p className="auth-footnote">{portal.description}</p>{roleMismatch && <p className="auth-footnote">You selected {selected?.title}, but this account is assigned to {portal.title}. Your assigned role is used for security.</p>}<div className="auth-instructions"><span>{session.user.email}</span><span>School account verified</span></div><p className="auth-description">Your role has been verified. The dedicated workspace modules will appear here as their portal screens are connected.</p><button className="auth-submit" onClick={() => void signOut()}>Sign out <LogOut size={16}/></button></section></main>
+    return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><Icon size={24}/></div><p className="auth-eyebrow">SOULNOVA WORKSPACE</p><h1>{portal.title}</h1><p className="auth-description">Welcome, {profile.full_name}. Your verified account is signed in as <strong>{profile.role.replace('_', ' ')}</strong>.</p><p className="auth-footnote">{portal.description}</p><div className="auth-instructions"><span>{session.user.email}</span><span>School account verified</span></div><p className="auth-description">Your role has been verified. The dedicated workspace modules will appear here as their portal screens are connected.</p><button className="auth-submit" onClick={() => void signOut()}>Sign out <LogOut size={16}/></button></section></main>
   }
 
   return (
