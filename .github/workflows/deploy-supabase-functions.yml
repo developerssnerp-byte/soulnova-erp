@@ -34,15 +34,3 @@ jobs:
           for function in activate-invited-user admin-password-reset platform-admin provision-user register-school review-school superadmin-demo-access; do
             supabase functions deploy "$function" --project-ref "$SUPABASE_PROJECT_REF"
           done
-
-      - name: Deploy WhatsApp dispatcher with in-function authentication
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-        run: supabase functions deploy whatsapp-dispatch --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
-
-      - name: Deploy signed Meta webhook
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-        run: supabase functions deploy whatsapp-webhook --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
