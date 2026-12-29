@@ -1,13 +1,13 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
-import SuperAdminGate from './auth/SuperAdminGate'
+import UnifiedAuthGate from './auth/UnifiedAuthGate'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <SuperAdminGate>
+    <UnifiedAuthGate>
       <App />
-    </SuperAdminGate>
+    </UnifiedAuthGate>
   </React.StrictMode>,
 )
