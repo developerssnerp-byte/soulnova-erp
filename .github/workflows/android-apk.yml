@@ -3,7 +3,7 @@ name: SoulNova Android APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, feature/admissions-workflow]
+    branches: [main, feature/admissions-workflow, integration/secure-auth-erp]
   push:
     branches: [main, feature/admissions-workflow]
 
