@@ -69,3 +69,24 @@
 .landing-footer{max-width:1100px;margin:17px auto 0;padding-top:12px;border-top:1px solid #e6ecf5;display:flex;justify-content:space-between;color:#a0adbd;font-size:9px}.landing-footer>span:last-child{display:flex;align-items:center;gap:7px}.landing-live-dot{width:6px;height:6px;border-radius:50%;background:#20b981;box-shadow:0 0 0 3px #20b98120}
 @media(max-width:950px){.workspace-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.auth-landing{padding-left:22px;padding-right:22px}}
 @media(max-width:600px){.auth-landing{padding:17px 13px}.landing-secure{font-size:9px}.landing-intro{margin:27px auto 21px}.landing-intro>p:last-child{font-size:11px}.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.workspace-card{min-height:106px;padding:11px 9px;gap:8px}.workspace-card-icon{width:30px;height:30px}.workspace-card-copy strong{font-size:10px}.workspace-card-copy em{font-size:8px}.workspace-section-heading h2{font-size:15px}.landing-login{padding:16px 13px;margin-top:16px}.landing-footer{font-size:8px;gap:12px;flex-wrap:wrap}.landing-brand strong{font-size:18px}}
+
+
+/* Mobile workspace-card repair: keep role text in a readable column. */
+@media(max-width:600px){
+  .workspace-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .workspace-card{
+    display:grid;
+    grid-template-columns:36px minmax(0,1fr);
+    align-items:center;
+    min-width:0;
+    min-height:88px;
+    padding:14px 38px 14px 14px;
+    gap:12px;
+  }
+  .workspace-card-icon{width:36px;height:36px}
+  .workspace-card-copy{width:100%;min-width:0;max-width:100%;padding:0}
+  .workspace-card-copy strong{font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal}
+  .workspace-card-copy small{font-size:10px}
+  .workspace-card-copy em{font-size:10px;line-height:1.45;overflow-wrap:break-word}
+  .workspace-chevron{right:13px;top:50%;transform:translateY(-50%)}
+}
