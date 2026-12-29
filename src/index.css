@@ -53,7 +53,7 @@
 /* SoulNova Interface 1 — ten-workspace secure welcome and sign-in */
 .auth-landing{min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#e5efff 0%,#f4f7fc 48%,#f8faff 100%);padding:24px clamp(16px,5vw,76px) 18px;color:#17243b}
 .landing-header{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
-.landing-brand{display:flex;align-items:center;gap:11px}.landing-mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#3478f6,#1550cb);box-shadow:0 6px 15px #2563eb30;color:white;font:800 18px 'Plus Jakarta Sans';letter-spacing:-1px}
+.landing-brand{display:flex;align-items:center;gap:11px}.landing-logo{display:block;width:190px;max-width:min(48vw,190px);height:auto;max-height:108px;object-fit:contain}
 .landing-brand>span:last-child{display:flex;flex-direction:column;gap:2px}.landing-brand strong{font:800 20px 'Plus Jakarta Sans';letter-spacing:-.8px}.landing-brand small{font-size:8px;letter-spacing:1.5px;color:#8796ad;font-weight:700}
 .landing-secure{display:flex;align-items:center;gap:7px;color:#58749e;font-size:11px;font-weight:600}
 .landing-intro{text-align:center;max-width:700px;margin:39px auto 29px}.landing-intro .auth-eyebrow{margin-bottom:10px}.landing-intro h1{font:800 clamp(27px,4vw,39px) 'Plus Jakarta Sans';letter-spacing:-1.5px;margin:0 0 9px}.landing-intro h1 span{color:#2867df}.landing-intro>p:last-child{font-size:13px;line-height:1.65;color:#78879d;margin:0}
