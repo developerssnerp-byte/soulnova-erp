@@ -3,7 +3,9 @@ name: SoulNova Windows Installer
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/admissions-workflow]
+    branches: [main, feature/admissions-workflow, integration/secure-auth-erp]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
