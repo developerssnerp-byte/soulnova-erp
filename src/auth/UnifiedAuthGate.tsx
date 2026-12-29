@@ -13,19 +13,6 @@ type Role = SoulNovaRole
 type Profile = { role: Role; account_status: string; school_id: string | null; full_name: string }
 type Props = { children: ReactNode }
 
-const workspaces: { role: Role; title: string; short: string; description: string; Icon: typeof GraduationCap }[] = [
-  { role: 'super_admin', title: 'Super Admin', short: 'Platform control', description: 'Schools, platform security and system operations.', Icon: ShieldCheck },
-  { role: 'school_admin', title: 'School Admin', short: 'School operations', description: 'People, school settings and daily operations.', Icon: School },
-  { role: 'principal', title: 'Principal', short: 'Leadership', description: 'Academic oversight and school performance.', Icon: GraduationCap },
-  { role: 'teacher', title: 'Teacher', short: 'Teaching', description: 'Classes, attendance, homework and assessments.', Icon: BookOpen },
-  { role: 'student', title: 'Student', short: 'Learning', description: 'Timetable, learning and student records.', Icon: UserRound },
-  { role: 'parent', title: 'Parent', short: 'Family portal', description: 'Children’s progress and school communication.', Icon: Users },
-  { role: 'accountant', title: 'Accountant', short: 'Finance', description: 'Accounts, receipts and finance reports.', Icon: Wallet },
-  { role: 'transport_manager', title: 'Transport Manager', short: 'Transport', description: 'Routes, vehicles and student assignments.', Icon: Bus },
-  { role: 'librarian', title: 'Librarian', short: 'Library', description: 'Library catalogue and circulation.', Icon: BookOpen },
-  { role: 'hr_manager', title: 'HR Manager', short: 'People & HR', description: 'Staff records, leave and HR workflows.', Icon: BriefcaseBusiness },
-]
-
 const portalInfo: Record<Exclude<Role, 'super_admin'>, { title: string; description: string; Icon: typeof GraduationCap }> = {
   school_admin: { title: 'School Admin workspace', description: 'School operations, staff, students and settings.', Icon: ShieldCheck },
   principal: { title: 'Principal workspace', description: 'School leadership and academic oversight.', Icon: GraduationCap },
@@ -45,7 +32,6 @@ export default function UnifiedAuthGate({ children }: Props) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [selectedRole, setSelectedRole] = useState<Role>('super_admin')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -168,19 +154,23 @@ export default function UnifiedAuthGate({ children }: Props) {
   if (session && profile?.account_status === 'active' && profile.role !== 'super_admin') {
     const portal = portalInfo[profile.role]
     const Icon = portal.Icon
-    const selected = workspaces.find(item => item.role === selectedRole)
-    const roleMismatch = selectedRole !== profile.role
-    return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><Icon size={24}/></div><p className="auth-eyebrow">SOULNOVA WORKSPACE</p><h1>{portal.title}</h1><p className="auth-description">Welcome, {profile.full_name}. Your verified account is signed in as <strong>{profile.role.replace('_', ' ')}</strong>.</p><p className="auth-footnote">{portal.description}</p>{roleMismatch && <p className="auth-footnote">You selected {selected?.title}, but this account is assigned to {portal.title}. Your assigned role is used for security.</p>}<div className="auth-instructions"><span>{session.user.email}</span><span>School account verified</span></div><p className="auth-description">Your role has been verified. The dedicated workspace modules will appear here as their portal screens are connected.</p><button className="auth-submit" onClick={() => void signOut()}>Sign out <LogOut size={16}/></button></section></main>
+    return <main className="auth-screen"><section className="auth-card"><div className="auth-symbol"><Icon size={24}/></div><p className="auth-eyebrow">SOULNOVA WORKSPACE</p><h1>{portal.title}</h1><p className="auth-description">Welcome, {profile.full_name}. Your verified account is signed in as <strong>{profile.role.replace('_', ' ')}</strong>.</p><p className="auth-footnote">{portal.description}</p><div className="auth-instructions"><span>{session.user.email}</span><span>School account verified</span></div><p className="auth-description">Your role has been verified. The dedicated workspace modules will appear here as their portal screens are connected.</p><button className="auth-submit" onClick={() => void signOut()}>Sign out <LogOut size={16}/></button></section></main>
   }
 
   return (
-    <main className="auth-landing">
-      <header className="landing-header"><div className="landing-brand"><img className="landing-logo" src="/brand/soulnova-official.webp" alt="SoulNova — Smart. Fast. Unstoppable" /></div><span className="landing-secure"><LockKeyhole size={14}/> Secure role-based access</span></header>
-      <section className="landing-intro"><p className="auth-eyebrow">ONE CONNECTED SCHOOL ECOSYSTEM</p><h1>Welcome to <span>SoulNova</span></h1><p>Select the workspace you need, then sign in with your registered account. Your assigned permissions are verified securely after sign-in.</p></section>
-      <section className="workspace-section"><div className="workspace-section-heading"><div><h2>Choose your workspace</h2><p>10 dedicated workspaces. One secure sign-in.</p></div><span className="workspace-count">10 WORKSPACES</span></div><div className="workspace-grid">{workspaces.map(({role,title,short,description,Icon}) => <button type="button" key={role} className={`workspace-card ${selectedRole === role ? 'selected' : ''}`} aria-pressed={selectedRole === role} onClick={() => { setSelectedRole(role); setError(''); setNotice('') }}><span className="workspace-card-icon"><Icon size={19}/></span><span className="workspace-card-copy"><strong>{title}</strong><small>{short}</small><em>{description}</em></span><ChevronRight className="workspace-chevron" size={16}/></button>)}</div></section>
-      <section className="landing-login"><div className="login-heading"><div><p className="auth-eyebrow">SECURE SIGN IN</p><h2>Sign in to SoulNova</h2><p>Selected workspace: <strong>{workspaces.find(item => item.role === selectedRole)?.title}</strong></p></div><div className="login-lock"><ShieldCheck size={21}/></div></div>
-        <form onSubmit={signIn} className="auth-form"><label>Email address<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@school.com" required /></label><label>Password<span className="password-control"><input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" required/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label><div className="login-options"><span><LockKeyhole size={13}/> Your role is verified after sign-in</span><button type="button" className="forgot-button" onClick={() => void forgotPassword()} disabled={busy}>Forgot password?</button></div>{error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-footnote" role="status">{notice}</p>}<button className="auth-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'} <ArrowRight size={16}/></button></form>
-        <p className="auth-footnote">Workspace selection does not grant access or change permissions. SoulNova opens the role and school assigned to your verified account.</p>
+    <main className="auth-landing auth-single-login">
+      <header className="landing-header"><div className="landing-brand"><img className="landing-logo" src="/brand/soulnova-official.webp" alt="SoulNova — Smart. Fast. Unstoppable" /></div><span className="landing-secure"><LockKeyhole size={14}/> Secure access</span></header>
+      <section className="single-login-panel">
+        <div className="single-login-watermark" aria-hidden="true" />
+        <div className="login-heading"><div><p className="auth-eyebrow">SOULNOVA SECURE ACCESS</p><h2>{recoveryMode ? 'Reset your password' : 'Sign in to your account'}</h2><p>Use your registered Gmail or email address.</p></div><div className="login-lock"><ShieldCheck size={21}/></div></div>
+        <form onSubmit={signIn} className="auth-form">
+          <label>Gmail / Email address<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@gmail.com" required /></label>
+          <label>Password<span className="password-control"><input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" required/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></span></label>
+          <div className="login-options"><span><LockKeyhole size={13}/> Your assigned role is checked automatically</span><button type="button" className="forgot-button" onClick={() => void forgotPassword()} disabled={busy}>Forgot password?</button></div>
+          {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-footnote" role="status">{notice}</p>}
+          <button className="auth-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={16}/></button>
+        </form>
+        <p className="auth-footnote">SoulNova verifies your signed-in account and opens only the workspace assigned to its registered profile. Role access cannot be selected or changed on this screen.</p>
       </section>
       <footer className="landing-footer"><span>© 2026 SoulNova Technologies</span><span><span className="landing-live-dot"/> Protected by secure authentication</span></footer>
     </main>
