@@ -55,12 +55,14 @@ export default function UnifiedAuthGate({ children }: Props) {
       setChecking(false)
       return
     }
+    const client = supabase
+    const currentSession = session
     setChecking(true)
     async function loadProfile() {
-      const { data, error: profileError } = await supabase
+      const { data, error: profileError } = await client
         .from('profiles')
         .select('role, account_status, school_id, full_name')
-        .eq('id', session.user.id)
+        .eq('id', currentSession.user.id)
         .maybeSingle()
       if (!active) return
       if (profileError) {
@@ -78,7 +80,7 @@ export default function UnifiedAuthGate({ children }: Props) {
 
       // Complete verified invitations before allowing the role workspace to render.
       if (data.account_status === 'invitation_pending') {
-        const { error: activationError } = await supabase.functions.invoke('activate-invited-user')
+        const { error: activationError } = await client.functions.invoke('activate-invited-user')
         if (!active) return
         if (activationError) {
           setProfile(data as Profile)
