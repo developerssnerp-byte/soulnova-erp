@@ -2,7 +2,7 @@ name: SoulNova CI
 
 on:
   push:
-    branches: [main, feature/admissions-workflow]
+    branches: [main, feature/admissions-workflow, integration/secure-auth-erp]
   pull_request:
     branches: [main, feature/admissions-workflow]
 
