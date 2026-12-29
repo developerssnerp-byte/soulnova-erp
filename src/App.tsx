@@ -49,7 +49,7 @@ export default function App({ fullName = 'Super Admin', initialSection = 'Overvi
     location: [s.city, s.state].filter(Boolean).join(', ') || 'Location not provided',
     created: new Date(s.created_at).toLocaleDateString('en-IN'),
     status: s.school_status === 'Pending Verification' ? 'Pending' : s.school_status,
-    initials: (s.display_name || s.official_name).split(/\\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
+    initials: (s.display_name || s.official_name).split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
     tone: 'blue',
   }))
   const filteredSchools = schools.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
