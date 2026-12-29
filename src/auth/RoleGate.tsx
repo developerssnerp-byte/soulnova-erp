@@ -12,6 +12,7 @@ import TeacherWorkspace from '../teachers/TeacherWorkspace'
 import StudentParentPortal from '../portals/StudentParentPortal'
 import PasswordRecovery from './PasswordRecovery'
 import FirstLoginSetup from './FirstLoginSetup'
+import { SOULNOVA_ROLES } from './access-control'
 
 type Profile = { role: string; account_status: string; school_id: string | null; full_name: string | null }
 const workspaces = [
@@ -52,22 +53,41 @@ export default function RoleGate() {
     if(!supabase)return
     let mounted=true
     if(!session){setProfile(null);setChecking(false);return}
+    const client=supabase
+    const currentSession=session
     setChecking(true)
-    supabase.from('profiles').select('role, account_status, school_id, full_name').eq('id',session.user.id).maybeSingle()
-      .then(({data,error:profileError})=>{
-        if(!mounted)return
-        if(profileError)setError(profileError.message)
-        setProfile(data as Profile|null)
-        if(data?.role&&data.role!=='super_admin')setSelectedWorkspace(data.role)
+    setError('')
+    async function loadProfile(){
+      const {data,error:profileError}=await client
+        .from('profiles')
+        .select('role, account_status, school_id, full_name')
+        .eq('id',currentSession.user.id)
+        .maybeSingle()
+      if(!mounted)return
+      if(profileError){
+        setProfile(null)
+        setError('We could not verify your SoulNova role. Please try again.')
         setChecking(false)
-      })
+        return
+      }
+      if(!data||!(SOULNOVA_ROLES as readonly string[]).includes(data.role)){
+        setProfile(null)
+        setError('This account is not assigned to one of the 10 SoulNova RBAC workspaces.')
+        setChecking(false)
+        return
+      }
+      setProfile(data as Profile)
+      if(data.role!=='super_admin')setSelectedWorkspace(data.role)
+      setChecking(false)
+    }
+    void loadProfile()
     return ()=>{mounted=false}
   },[session])
 
   async function signIn(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!supabase)return
     setBusy(true);setError('')
-    const {error:signInError}=await supabase.auth.signInWithPassword({email:email.trim(),password})
+    const {error:signInError}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password})
     setBusy(false);if(signInError)setError(signInError.message)
   }
 
