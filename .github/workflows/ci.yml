@@ -20,11 +20,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up Deno for Edge Function type checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Install dependencies
         run: npm install
       - name: Lint
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
+      - name: Check WhatsApp Edge Functions
+        run: deno check --no-lock supabase/functions/whatsapp-dispatch/index.ts supabase/functions/whatsapp-webhook/index.ts
       - name: Production build
         run: npm run build
