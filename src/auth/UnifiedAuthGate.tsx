@@ -56,24 +56,46 @@ export default function UnifiedAuthGate({ children }: Props) {
       return
     }
     setChecking(true)
-    supabase.from('profiles')
-      .select('role, account_status, school_id, full_name')
-      .eq('id', session.user.id)
-      .maybeSingle()
-      .then(({ data, error: profileError }) => {
-        if (!active) return
-        if (profileError) {
-          setError('We could not verify your SoulNova role. Please try again.')
-          setProfile(null)
-        } else if (data && (SOULNOVA_ROLES as readonly string[]).includes(data.role)) {
-          setProfile(data as Profile)
-          setError(data.account_status === 'active' ? '' : 'Your SoulNova account is not active. Contact your school administrator.')
-        } else {
-          setProfile(null)
-          setError('This account is not assigned to one of the 10 SoulNova RBAC workspaces.')
-        }
+    async function loadProfile() {
+      const { data, error: profileError } = await supabase
+        .from('profiles')
+        .select('role, account_status, school_id, full_name')
+        .eq('id', session.user.id)
+        .maybeSingle()
+      if (!active) return
+      if (profileError) {
+        setError('We could not verify your SoulNova role. Please try again.')
+        setProfile(null)
         setChecking(false)
-      })
+        return
+      }
+      if (!data || !(SOULNOVA_ROLES as readonly string[]).includes(data.role)) {
+        setProfile(null)
+        setError('This account is not assigned to one of the 10 SoulNova RBAC workspaces.')
+        setChecking(false)
+        return
+      }
+
+      if (data.account_status === 'invitation_pending') {
+        const { error: activationError } = await supabase.functions.invoke('activate-invited-user')
+        if (!active) return
+        if (activationError) {
+          setProfile(data as Profile)
+          setError('Your invitation is not active yet. Open the latest SoulNova invitation link and verify your email.')
+          setChecking(false)
+          return
+        }
+        setProfile({ ...data, account_status: 'active' } as Profile)
+        setError('')
+        setChecking(false)
+        return
+      }
+
+      setProfile(data as Profile)
+      setError(data.account_status === 'active' ? '' : 'Your SoulNova account is not active. Contact your school administrator.')
+      setChecking(false)
+    }
+    void loadProfile()
     return () => { active = false }
   }, [session])
 
@@ -136,7 +158,7 @@ export default function UnifiedAuthGate({ children }: Props) {
     <main className="auth-screen"><section className="auth-card">
       <div className="auth-symbol"><ShieldCheck size={24}/></div><p className="auth-eyebrow">WELCOME TO SOULNOVA</p><h1>Sign in to your workspace</h1><p className="auth-description">Use the email address and password registered by your school. SoulNova will open your assigned workspace automatically.</p>
       <form onSubmit={signIn} className="auth-form"><label>Email address<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@school.com" required /></label><label>Password<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" required /></label><button type="button" className="text-button" onClick={() => void forgotPassword()} disabled={busy}>Forgot password?</button>{error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-footnote" role="status">{notice}</p>}<button className="auth-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={16}/></button></form>
-      <p className="auth-footnote">One secure login for Principal, Teacher, Student and Transport. Access is determined by your active SoulNova profile—not by choosing a role on this page.</p>
+      <p className="auth-footnote">One secure login for all 10 SoulNova workspaces. Access is determined by your verified, active SoulNova profile—not by choosing a role on this page.</p>
     </section></main>
   )
 }
