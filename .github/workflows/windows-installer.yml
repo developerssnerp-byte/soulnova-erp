@@ -1,0 +1,44 @@
+name: SoulNova Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/admissions-workflow, integration/secure-auth-erp]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  VITE_SUPABASE_URL: https://uwqcwnqfypfkdafkfssy.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Supabase build configuration
+        shell: pwsh
+        run: |
+          if (-not $env:VITE_SUPABASE_URL) { throw "Missing VITE_SUPABASE_URL" }
+          if (-not $env:VITE_SUPABASE_PUBLISHABLE_KEY) { throw "Missing GitHub Actions secret VITE_SUPABASE_PUBLISHABLE_KEY" }
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Windows packaging tools
+        run: npm install --no-save --no-audit --no-fund electron electron-builder
+      - name: Build SoulNova web assets
+        run: npm run build
+      - name: Package Windows installer
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Upload Windows setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulnova-windows-setup
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14

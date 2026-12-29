@@ -1,0 +1,23 @@
+import {useCallback,useEffect,useState} from 'react'
+import {Plus,RefreshCw,Link2} from 'lucide-react'
+import {supabase} from '../lib/supabase'
+type Student={id:string;admission_number:string;first_name:string;last_name:string|null}
+type Profile={id:string;full_name:string;role:'student'|'parent';account_status:string}
+type LinkRow={id:string;student_id:string;profile_id:string;relationship:'student'|'parent';created_at:string}
+export default function StudentLinkWorkspace({schoolId,fullName}:{schoolId:string;fullName:string}){
+ const [students,setStudents]=useState<Student[]>([]),[profiles,setProfiles]=useState<Profile[]>([]),[links,setLinks]=useState<LinkRow[]>([])
+ const [studentId,setStudentId]=useState(''),[profileId,setProfileId]=useState(''),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');const [s,p,l]=await Promise.all([
+  supabase.from('students').select('id,admission_number,first_name,last_name').eq('school_id',schoolId).order('first_name'),
+  supabase.from('profiles').select('id,full_name,role,account_status').eq('school_id',schoolId).in('role',['student','parent']).eq('account_status','active').order('full_name'),
+  supabase.from('student_profile_links').select('id,student_id,profile_id,relationship,created_at').eq('school_id',schoolId).order('created_at',{ascending:false})
+ ]);const failed=[s,p,l].find(x=>x.error);if(failed?.error)setError(failed.error.message);else{setStudents((s.data??[]) as Student[]);setProfiles((p.data??[]) as Profile[]);setLinks((l.data??[]) as LinkRow[])}setLoading(false)},[schoolId])
+ useEffect(()=>{void load()},[load])
+ async function add(){if(!supabase||!studentId||!profileId)return;setSaving(true);setError('');setNotice('');const profile=profiles.find(p=>p.id===profileId);const {data:auth}=await supabase.auth.getUser();const {error:e}=await supabase.from('student_profile_links').insert({school_id:schoolId,student_id:studentId,profile_id:profileId,relationship:profile?.role,created_by:auth.user?.id??null});setSaving(false);if(e){setError(e.message);return}setStudentId('');setProfileId('');setNotice('Verified family link created.');await load()}
+ const label=(id:string)=>{const s=students.find(x=>x.id===id);return s?s.admission_number+' — '+s.first_name+' '+(s.last_name??''):id}
+ return <main className="admissions-shell"><header className="admissions-header"><div><div className="auth-eyebrow">SOULNOVA • SCHOOL WORKSPACE</div><h1>Student & parent links</h1><p>Welcome, {fullName}. Link active student and parent accounts to verified student records.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></header>
+ <section className="panel admissions-panel"><div className="panel-heading"><div><h2><Link2 size={17}/> Verified account links</h2><p>Only active student and parent profiles from this school are selectable.</p></div></div>{error&&<div className="wizard-error" role="alert">{error}</div>}{notice&&<div className="academic-notice" role="status">{notice}</div>}
+ <div className="admission-form"><label className="wizard-field">Student record<select value={studentId} onChange={e=>setStudentId(e.target.value)}><option value="">Select student</option>{students.map(s=><option key={s.id} value={s.id}>{s.admission_number} — {s.first_name} {s.last_name??''}</option>)}</select></label><label className="wizard-field">Student or parent account<select value={profileId} onChange={e=>setProfileId(e.target.value)}><option value="">Select active account</option>{profiles.map(p=><option key={p.id} value={p.id}>{p.full_name} — {p.role}</option>)}</select></label><button className="primary-button academic-add" disabled={saving||!studentId||!profileId} onClick={()=>void add()}><Plus size={15}/>{saving?'Linking…':'Create link'}</button></div>
+ <div className="table-scroll"><table><thead><tr><th>STUDENT</th><th>ACCOUNT HOLDER</th><th>RELATIONSHIP</th><th>LINKED ON</th></tr></thead><tbody>{links.map(l=><tr key={l.id}><td>{label(l.student_id)}</td><td>{profiles.find(p=>p.id===l.profile_id)?.full_name??'Account profile'}</td><td>{l.relationship}</td><td>{new Date(l.created_at).toLocaleDateString('en-IN')}</td></tr>)}</tbody></table>{loading?<div className="empty-state">Loading verified links…</div>:links.length===0?<div className="empty-state">No student or parent accounts linked yet.</div>:null}</div>
+ </section><footer className="footer"><span>© 2026 SoulNova Technologies</span><span>Account linking</span></footer></main>
+}

@@ -2,9 +2,9 @@ name: SoulNova CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/admissions-workflow, integration/secure-auth-erp]
   pull_request:
-    branches: [main]
+    branches: [main, feature/admissions-workflow]
 
 permissions:
   contents: read
