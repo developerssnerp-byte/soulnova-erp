@@ -48,3 +48,415 @@
 .wizard-error{margin:12px 0 0;padding:10px 12px;border:1px solid #f3cbd0;border-radius:8px;background:#fff5f6;color:#b33c4c;font-size:11px;line-height:1.5}
 .spin{animation:soulnova-spin 1s linear infinite}
 @keyframes soulnova-spin{to{transform:rotate(360deg)}}
+
+
+/* School admissions workspace */
+.admissions-shell{min-height:100vh;max-width:1500px;margin:0 auto;padding:36px;background:#f7f9fc}
+.admissions-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+.admissions-header h1{font:800 28px 'Plus Jakarta Sans',sans-serif;color:#14213d;margin:7px 0}
+.admissions-header p{font-size:12px;color:#8290a5;margin:0}
+.admissions-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.admissions-metrics .metric-card{display:flex;flex-direction:column;gap:12px;text-transform:capitalize}
+.admissions-metrics .metric-card strong{font:700 25px 'Plus Jakarta Sans';color:#17243b}
+.admissions-panel{padding:20px}
+.admissions-actions{display:flex;gap:8px}
+.admission-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 0;margin-top:14px;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5}
+.admission-form .wizard-field input,.admission-form .wizard-field select{height:40px}
+.admission-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px}
+.admissions-panel td select{border:1px solid #e2e8f0;border-radius:6px;padding:6px;background:#fff;color:#43526a;font-size:10px}
+@media(max-width:700px){.admissions-shell{padding:20px 13px}.admissions-header{align-items:flex-start}.admissions-header h1{font-size:23px}.admissions-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admissions-actions{flex-direction:column}.admissions-actions button{font-size:9px}.admission-form{grid-template-columns:1fr}.admission-form-actions{grid-column:auto}}
+
+
+.school-workspace-nav{min-height:64px;background:#fff;border-bottom:1px solid #e8edf4;display:flex;align-items:center;gap:26px;padding:0 34px;position:sticky;top:0;z-index:20}
+.school-nav-brand{display:flex;align-items:center;gap:9px;color:#17243b}.school-nav-brand strong{font:700 16px 'Plus Jakarta Sans'}.school-nav-brand small{font-size:9px;text-transform:capitalize;color:#8996a8;margin-left:5px}
+.school-nav-mark{width:29px;height:29px;border-radius:9px;background:#eaf1ff;color:#2868e7;display:grid;place-items:center;font-size:11px;font-weight:800}
+.school-nav-links{display:flex;align-self:stretch;gap:5px;flex:1}
+.school-nav-links button{display:flex;align-items:center;gap:8px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:#7c8ba0;font-size:11px;font-weight:600}
+.school-nav-links button.selected{color:#2868e7;border-bottom-color:#2868e7}
+.school-nav-logout{margin-left:auto}
+.academic-tabs{display:flex;gap:6px;border-bottom:1px solid #edf0f5;margin-top:18px}
+.academic-tab{padding:10px 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:#7b899d;font-size:10px;font-weight:600}
+.academic-tab.active{color:#2868e7;border-bottom-color:#2868e7}
+.academic-form{display:flex;align-items:flex-end;gap:12px;padding:17px 0;border-bottom:1px solid #edf0f5}
+.academic-form .wizard-field{flex:1;min-width:120px}
+.academic-add{white-space:nowrap;margin-bottom:1px}
+.academic-notice{margin-top:12px;padding:9px 12px;border-radius:7px;background:#eef8f3;color:#22845f;font-size:11px}
+@media(max-width:650px){.school-workspace-nav{padding:0 12px;gap:10px;flex-wrap:wrap}.school-nav-brand{flex:1}.school-nav-brand small{display:none}.school-nav-links{order:3;flex-basis:100%;height:43px}.school-nav-links button{flex:1;justify-content:center}.school-nav-logout{height:31px;font-size:9px;padding:0 8px}.academic-form{align-items:stretch;flex-direction:column}.academic-add{align-self:flex-start}}
+
+.attendance-filters{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr)) auto;gap:12px;align-items:end;padding:18px 0;border-bottom:1px solid #edf0f5}
+.attendance-filters .wizard-field{min-width:0}
+.attendance-filters select,.attendance-filters input{height:40px}
+.attendance-filters>.primary-button{height:40px;white-space:nowrap}
+.attendance-filters~.table-scroll td select{border:1px solid #e2e8f0;border-radius:6px;padding:7px;background:#fff;color:#43526a;font-size:10px}
+@media(max-width:850px){.attendance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-filters>.primary-button{grid-column:1/-1;justify-self:start}}
+
+.finance-payment-title{grid-column:1/-1;color:#17243b;font-size:12px;font-weight:700;padding-bottom:4px}
+
+.portal-student-card{margin-bottom:16px}
+.portal-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px 0;border-bottom:1px solid #edf0f5}
+.portal-summary-grid>div{display:flex;flex-direction:column;gap:5px}.portal-summary-grid span{font-size:10px;color:#8290a5}.portal-summary-grid strong{font-size:13px;color:#17243b}
+.portal-section{padding-top:16px}.portal-section h3{display:flex;align-items:center;gap:7px;font-size:13px;color:#17243b;margin:0 0 10px}
+.portal-attendance-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.portal-attendance-list>div{display:flex;justify-content:space-between;gap:8px;padding:10px;border:1px solid #edf0f5;border-radius:8px;font-size:10px;color:#64748b}
+.portal-attendance-list strong{text-transform:capitalize;color:#17243b}
+@media(max-width:650px){.portal-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-attendance-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.announcement-audience{grid-column:1/-1;display:flex;flex-direction:column;gap:9px;font-size:11px;color:#43526a}
+.announcement-audience>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.announcement-audience label{display:flex;align-items:center;gap:7px;text-transform:capitalize}
+.announcement-list{display:flex;flex-direction:column;gap:12px;padding-top:16px}
+.announcement-card{padding:16px;border:1px solid #edf0f5;border-radius:10px;background:#fff}
+.announcement-meta,.announcement-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px;color:#8290a5}
+.announcement-card h3{font-size:14px;color:#17243b;margin:12px 0 7px}
+.announcement-card p{font-size:12px;line-height:1.6;color:#536278;white-space:pre-wrap}
+.announcement-footer{border-top:1px solid #edf0f5;padding-top:10px}
+.announcement-footer>span{text-transform:capitalize}
+@media(max-width:650px){.announcement-audience>div{grid-template-columns:repeat(2,minmax(0,1fr))}.announcement-meta,.announcement-footer{align-items:flex-start;flex-direction:column}}
+
+
+/* Stitch-aligned desktop shell: persistent 260px sidebar + 64px top bar */
+.school-workspace-nav{position:fixed;left:0;top:0;bottom:0;width:260px;min-height:100vh;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:22px 16px;background:#fff;border-right:1px solid #e2e8f0;z-index:50;overflow-y:auto}
+.school-nav-brand{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:4px 10px 18px;border-bottom:1px solid #edf0f5;color:#14213d}
+.school-nav-brand strong{font:700 20px Inter,sans-serif;letter-spacing:-.4px}
+.school-nav-brand small{font:500 10px Inter,sans-serif;color:#64748b;text-transform:capitalize}
+.school-nav-links{display:flex;flex-direction:column;align-self:stretch;align-items:stretch;gap:4px;flex:1;min-height:0;overflow-y:auto}
+.school-nav-links button{width:100%;min-height:40px;display:flex;align-items:center;justify-content:flex-start;gap:11px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#475569;font:500 12px Inter,sans-serif;text-align:left;white-space:nowrap}
+.school-nav-links button.selected{background:#eaf1ff;color:#356ae6;border-bottom:0}
+.school-nav-logout{margin:14px 0 0 auto;width:100%;justify-content:flex-start}
+.workspace-topbar{position:sticky;top:0;z-index:30;height:64px;margin-left:260px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.96);border-bottom:1px solid #e2e8f0}
+.workspace-topbar>div:first-child{display:flex;flex-direction:column;gap:2px}
+.workspace-topbar-title{font:600 13px Inter,sans-serif;color:#14213d}
+.workspace-topbar-subtitle{font:500 10px Inter,sans-serif;color:#64748b;text-transform:capitalize}
+.workspace-topbar-user{display:flex;align-items:center;gap:10px;font:500 11px Inter,sans-serif;color:#14213d}
+.workspace-avatar{width:30px;height:30px;border-radius:9999px;background:#eaf1ff;color:#356ae6;display:grid;place-items:center;font-weight:700}
+.workspace-topbar~.admissions-shell{margin:0 0 0 260px!important;width:calc(100% - 260px);max-width:none;padding:28px 24px 36px}
+@media(max-width:900px){.school-workspace-nav{width:72px;padding:16px 8px;gap:12px}.school-nav-brand{align-items:center;padding:4px 0 14px}.school-nav-brand strong{display:none}.school-nav-brand small{display:none}.school-nav-links button{justify-content:center;padding:0;gap:0;font-size:0;min-height:42px}.school-nav-links button svg{flex:none}.school-nav-logout{justify-content:center;padding:0;font-size:0}.workspace-topbar{margin-left:72px;padding:0 16px}.workspace-topbar~.admissions-shell{margin-left:72px!important;width:calc(100% - 72px);padding:22px 14px 30px}}
+@media(max-width:560px){.workspace-topbar{height:56px}.workspace-topbar-user>span:first-child{display:none}.workspace-topbar~.admissions-shell{padding:16px 10px 24px}.school-workspace-nav{width:60px}.workspace-topbar{margin-left:60px}.workspace-topbar~.admissions-shell{margin-left:60px!important;width:calc(100% - 60px)}}
+
+.school-nav-links a{width:100%;min-height:40px;display:flex;align-items:center;padding:0 12px;border-radius:8px;color:#475569;text-decoration:none;font:500 12px Inter,sans-serif}
+.school-nav-links a:hover{background:#f1f5f9;color:#356ae6}
+#teacher-dashboard,#teacher-classes,#teacher-attendance,#teacher-timetable,#teacher-exams,#teacher-notices{scroll-margin-top:76px}
+@media(max-width:900px){.school-nav-links a{justify-content:center;padding:0;font-size:0}.school-nav-links a::first-letter{font-size:12px}}
+
+.admissions-shell .admissions-shell{width:100%;max-width:none;margin:0;padding:0}
+
+.directory-page{display:flex;flex-direction:column;gap:16px}.directory-heading{display:flex;align-items:flex-end;justify-content:space-between}.directory-heading h1{font:700 25px 'Plus Jakarta Sans';letter-spacing:-.8px;color:#17243b;margin:9px 0 5px}.directory-heading p{margin:0;color:#8a97a9;font-size:11px}.directory-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.directory-panel{padding-bottom:0}.directory-toolbar{display:flex;gap:10px;margin:18px 0 12px}.directory-toolbar .table-search{flex:1}.directory-toolbar select{height:36px;border:1px solid #e6ebf2;border-radius:8px;background:#fff;color:#5e6d83;padding:0 10px;font-size:10px;min-width:145px}.directory-note{font-size:10px;color:#8a97a9;margin:0 2px}@media(max-width:700px){.directory-heading{align-items:flex-start;gap:12px}.directory-metrics{grid-template-columns:1fr}.directory-toolbar{flex-direction:column}.directory-toolbar select{width:100%}}
+
+
+.admissions-shell .directory-page{max-width:none;margin:0;padding:0}
+
+.platform-school-select{max-width:480px;margin:16px 0}
+.platform-school-context{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#f5f8ff;border:1px solid #e5ecfa;border-radius:10px;margin-bottom:14px}
+.platform-school-context strong{font-size:13px;color:#17243b}.platform-school-context span{font-size:11px;color:#738199}
+.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.module-toggle-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e8edf5;border-radius:10px;background:#fff}
+.module-toggle-card>div{display:flex;flex-direction:column;gap:4px}.module-toggle-card strong{font-size:12px;color:#17243b}.module-toggle-card>div span{font-size:10px;color:#7d8ba0}
+.module-switch{display:flex;align-items:center;gap:4px;border:0;background:transparent;color:#7b879a;font-size:10px;cursor:pointer}.module-switch.enabled{color:#356ae6}.module-switch:disabled{opacity:.5;cursor:wait}
+@media(max-width:650px){.module-grid{grid-template-columns:1fr}}
+
+
+/* One-page Super Admin role module overview */
+.role-modules-panel{margin-bottom:16px}
+.module-count{font-size:9px;letter-spacing:1px;font-weight:800;color:#356ae6;background:#edf4ff;border:1px solid #dce9ff;border-radius:6px;padding:6px 8px}
+.role-module-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:17px}
+.role-module-card{min-width:0;border:1px solid #e8edf5;border-radius:10px;padding:13px;background:#fff;display:flex;flex-direction:column;align-items:flex-start;transition:border-color .15s,box-shadow .15s}
+.role-module-card:hover{border-color:#c8d9fa;box-shadow:0 5px 15px #1b4e9810}
+.role-module-top{width:100%;display:flex;align-items:center;justify-content:space-between}
+.role-module-top>span{font-size:9px;letter-spacing:1px;font-weight:800;color:#9aa7b8}
+.role-module-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#edf4ff;color:#356ae6}
+.role-module-card h3{font:700 12px 'Plus Jakarta Sans';color:#1b2940;margin:12px 0 5px}
+.role-module-card p{min-height:31px;font-size:9px;line-height:1.5;color:#8794a7;margin:0 0 11px}
+.role-module-link{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#2864d9;font-size:9px;font-weight:700;padding:0}
+.role-module-link:hover{text-decoration:underline}
+@media(max-width:1100px){.role-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.role-module-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.role-module-card{padding:11px}.role-module-card h3{font-size:11px}.role-module-card p{font-size:8px}.module-count{font-size:8px}}
+
+
+/* Public login: ten selectable SoulNova workspaces */
+.auth-workspace-screen{align-items:flex-start;overflow-y:auto;padding:28px 18px;background:radial-gradient(ellipse at 50% 0%,#eaf1ff 0%,#f6f8fc 48%,#f8fafc 100%)}
+.auth-workspace-shell{width:min(100%,1080px);margin:auto;background:#fff;border:1px solid #e7edf6;border-radius:20px;padding:28px;box-shadow:0 18px 60px rgba(20,33,61,.08)}
+.auth-workspace-header{display:flex;align-items:center;gap:12px;padding-bottom:22px;border-bottom:1px solid #edf1f7}
+.auth-brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#1d4ed8,#60a5fa);display:grid;place-items:center;color:#fff;font-weight:900;font-size:17px;letter-spacing:-1px;box-shadow:0 5px 14px #356ae633}
+.auth-brand-name{font:800 19px 'Plus Jakarta Sans',Inter,sans-serif;color:#14213d;letter-spacing:-.6px}
+.auth-brand-tagline{font-size:8px;letter-spacing:1.2px;font-weight:800;color:#7b8ba5;margin-top:3px}
+.auth-secure-label{margin-left:auto;display:flex;align-items:center;gap:6px;color:#64748b;font-size:9px;font-weight:800;letter-spacing:.8px}
+.auth-workspace-intro{text-align:center;padding:26px 0 20px}
+.auth-workspace-intro .auth-eyebrow{margin-bottom:9px}
+.auth-workspace-intro h1{font:800 clamp(23px,4vw,31px) 'Plus Jakarta Sans',Inter,sans-serif;color:#14213d;margin:0 0 8px;letter-spacing:-1px}
+.auth-workspace-intro>p:last-child{font-size:12px;color:#748198;margin:0}
+.auth-workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.auth-workspace-option{min-width:0;min-height:76px;display:flex;align-items:center;gap:12px;text-align:left;padding:13px;border:1px solid #e7ecf4;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.auth-workspace-option:hover{border-color:#b7cdf8;background:#fbfdff}
+.auth-workspace-option.selected{border:1.5px solid #356ae6;background:#f4f8ff;box-shadow:0 0 0 2px #356ae610}
+.auth-workspace-option-icon{width:38px;height:38px;flex:none;border-radius:10px;background:#edf4ff;color:#356ae6;display:grid;place-items:center}
+.auth-workspace-option-copy{min-width:0;display:flex;flex-direction:column;gap:4px;flex:1}
+.auth-workspace-option-copy strong{font:700 12px 'Plus Jakarta Sans',Inter,sans-serif;color:#1b2940}
+.auth-workspace-option-copy small{font-size:10px;line-height:1.45;color:#8290a5}
+.auth-workspace-check{width:20px;flex:none;color:#356ae6;display:grid;place-items:center}
+.auth-workspace-check>span{width:16px;height:16px;border:1px solid #d8e0ec;border-radius:50%}
+.auth-workspace-form{max-width:460px;margin:22px auto 0;padding-top:18px;border-top:1px solid #edf1f7}
+.auth-selected-label{font-size:11px;color:#75839a;margin-bottom:2px}
+.auth-selected-label strong{color:#245bc5}
+.auth-workspace-form .auth-submit{display:flex;align-items:center;justify-content:center;gap:9px}
+.auth-workspace-note{font-size:9px;line-height:1.6;color:#8794a7;text-align:center;margin:3px 0 0}
+@media(max-width:620px){.auth-workspace-screen{padding:12px 10px}.auth-workspace-shell{padding:18px 14px;border-radius:15px}.auth-workspace-grid{grid-template-columns:1fr;gap:8px}.auth-workspace-option{min-height:66px}.auth-workspace-intro{padding:22px 0 17px}.auth-secure-label{font-size:8px}}
+
+
+/* Launch screen mirrors the ten-workspace directory; credentials appear only after a tile is opened. */
+.auth-workspace-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.auth-workspace-directory-card{min-height:218px;padding:18px 17px;align-items:stretch;gap:0;border-radius:16px}
+.auth-workspace-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.auth-workspace-card-top>span:first-child{font-size:11px;letter-spacing:1px;font-weight:800;color:#9aa7b8}
+.auth-workspace-directory-card .auth-workspace-option-icon{width:54px;height:54px;border-radius:14px}
+.auth-workspace-card-title{font:700 16px 'Plus Jakarta Sans',Inter,sans-serif;color:#1b2940;margin-bottom:7px}
+.auth-workspace-card-description{font-size:12px;line-height:1.55;color:#8794a7;min-height:38px}
+.auth-workspace-card-action{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:16px;color:#3569b8;font-size:12px;font-weight:800}
+.auth-workspace-directory-card:hover .auth-workspace-card-action{color:#245bc5}
+.auth-directory-note{max-width:600px;margin:17px auto 0}
+.auth-login-heading{max-width:460px;margin:26px auto 0}
+.auth-login-heading h1{font:800 26px 'Plus Jakarta Sans',Inter,sans-serif;color:#14213d;margin:13px 0 7px;letter-spacing:-.7px}
+.auth-login-heading>p:last-child{font-size:12px;color:#748198;margin:0}
+.auth-back-button{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#3569b8;font-size:11px;font-weight:700;padding:0;margin-bottom:24px;cursor:pointer}
+@media(max-width:620px){.auth-workspace-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.auth-workspace-directory-card{min-height:192px;padding:13px 11px;border-radius:13px}.auth-workspace-card-top{margin-bottom:17px}.auth-workspace-directory-card .auth-workspace-option-icon{width:43px;height:43px}.auth-workspace-card-title{font-size:12px}.auth-workspace-card-description{font-size:10px;min-height:45px}.auth-workspace-card-action{font-size:10px;gap:5px;padding-top:13px}.auth-login-heading{margin-top:18px}}
+
+/* Library circulation summary and responsive workspace controls */
+.dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.stat-card{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid #e8edf5;border-radius:11px;background:#fbfcff}
+.stat-card span{font-size:10px;color:#78869b;font-weight:600}
+.stat-card strong{font:800 23px 'Plus Jakarta Sans',Inter,sans-serif;color:#14213d}
+.workspace-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.workspace-tabs button{display:inline-flex;align-items:center;gap:7px}
+.status-badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 9px;background:#edf4ff;color:#2859a8;font-size:10px;font-weight:700;text-transform:capitalize}
+.status-badge.status-danger{background:#fff1f0;color:#b42318}
+.admission-form h3{grid-column:1/-1;margin:0;color:#14213d;font:700 15px 'Plus Jakarta Sans',Inter,sans-serif}
+@media(max-width:720px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:11px}.stat-card strong{font-size:20px}}
+
+.auth-text-button{border:0;background:transparent;color:#356ae6;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 0}
+.auth-forgot{align-self:flex-end;margin-top:-8px}
+.auth-success{margin:0;padding:10px 12px;border:1px solid #ccebd9;border-radius:8px;background:#f0fbf5;color:#18794e;font-size:11px;line-height:1.55}
+.auth-footnote{display:flex;align-items:center;gap:7px}
+.auth-footnote svg{flex:none;color:#6f89b8}
+
+
+/* Mobile-first workspace correction: use the full device width on phones. */
+html,body,#root{width:100%;min-height:100%;margin:0}
+body{overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+input,select,textarea,button{max-width:100%}
+.table-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-scroll table{min-width:620px}
+.admissions-shell,.page-content,.directory-page,.portal-page{min-width:0;max-width:100%}
+.admission-form,.wizard-grid,.attendance-filters,.module-grid,.directory-metrics,.admissions-metrics,.dashboard-stats{min-width:0}
+@media(max-width:560px){
+  .school-workspace-nav{
+    position:sticky;inset:0 0 auto;width:100%;height:54px;min-height:54px;
+    max-height:58px;flex-direction:row;align-items:center;gap:8px;
+    padding:5px 8px;overflow:hidden;border-right:0;border-bottom:1px solid #e2e8f0;
+    box-shadow:0 2px 8px rgba(20,43,83,.05)
+  }
+  .school-nav-brand{display:none}
+  .school-nav-links{
+    order:0;flex:1 1 auto;min-width:0;width:auto;height:42px;min-height:42px;
+    flex-direction:row;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none
+  }
+  .school-nav-links::-webkit-scrollbar{display:none}
+  .school-nav-links button,.school-nav-links a{
+    width:auto;min-width:max-content;min-height:34px;flex:0 0 auto;
+    justify-content:center;padding:0 10px;font-size:10px;white-space:nowrap;
+    border-radius:7px
+  }
+  .school-nav-links button svg{width:14px;height:14px}
+  .school-nav-logout{
+    order:1;flex:0 0 auto;width:auto;min-height:34px;height:34px;
+    margin:0;padding:0 9px;justify-content:center;font-size:9px;white-space:nowrap
+  }
+  .workspace-topbar{
+    position:sticky;top:54px;width:100%;height:52px;margin:0;padding:0 12px;
+    z-index:25
+  }
+  .workspace-topbar-title{font-size:12px}
+  .workspace-topbar-subtitle{font-size:9px}
+  .workspace-topbar-user{font-size:10px;gap:7px}
+  .workspace-avatar{width:27px;height:27px}
+  .workspace-topbar~.admissions-shell{
+    display:block;width:100%!important;max-width:100%!important;
+    margin:0!important;padding:14px 10px 24px!important
+  }
+  .admissions-shell{width:100%;max-width:100%;padding:14px 10px 24px}
+  .admissions-header{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .admissions-header h1{font-size:clamp(20px,6vw,25px);overflow-wrap:anywhere}
+  .admissions-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
+  .admissions-actions>*{flex:1 1 auto}
+  .admissions-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .panel,.admissions-panel{width:100%;min-width:0;padding:13px 10px}
+  .panel-heading{gap:10px;flex-wrap:wrap}
+  .panel-heading h2{font-size:13px;overflow-wrap:anywhere}
+  .panel-heading p{font-size:10px;line-height:1.5}
+  .admission-form,.attendance-filters{grid-template-columns:minmax(0,1fr);gap:11px}
+  .admission-form-actions{grid-column:auto;display:flex;flex-wrap:wrap}
+  .academic-tabs{max-width:100%;overflow-x:auto;white-space:nowrap}
+  .academic-tab{flex:0 0 auto;padding:10px}
+  .portal-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .portal-attendance-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .announcement-audience>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .module-grid,.role-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .directory-heading{flex-direction:column;align-items:stretch}
+  .directory-toolbar{flex-direction:column}
+  .directory-toolbar select,.directory-toolbar .table-search{width:100%;min-width:0}
+  .wizard-backdrop{padding:0}
+  .wizard-panel{width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+  .wizard-header,.wizard-body{padding-left:14px;padding-right:14px}
+  .wizard-progress{padding-left:14px;padding-right:14px;overflow-x:auto;grid-template-columns:repeat(6,minmax(55px,1fr))}
+  .wizard-footer{padding-left:14px;padding-right:14px}
+  .auth-screen{min-height:100dvh;padding:12px}
+  .auth-workspace-screen{padding:10px}
+  .auth-workspace-shell{width:100%;max-width:100%;padding:15px 11px}
+  .auth-workspace-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .auth-workspace-directory-card{min-width:0;min-height:178px;padding:11px 9px}
+  .auth-workspace-card-title{font-size:11px;overflow-wrap:anywhere}
+  .auth-workspace-card-description{font-size:9px}
+  .auth-workspace-card-action{font-size:9px}
+  .topbar{padding:0 10px}
+  .topbar-actions{gap:7px}
+  .breadcrumb{min-width:0;gap:5px}
+  .page-content{width:100%;padding:14px 10px 20px}
+  .welcome-actions{display:flex;flex-wrap:wrap}
+  .welcome-actions>*{min-width:0}
+  .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .metric-card{min-width:0;padding:10px}
+  .metric-foot{flex-wrap:wrap}
+  .footer{flex-wrap:wrap}
+}
+@media(min-width:561px) and (max-width:900px){
+  .workspace-topbar~.admissions-shell{width:calc(100% - 72px);max-width:none}
+  .admissions-shell{padding:18px 14px}
+  .admissions-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .attendance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Keep the signed-in Super Admin identity in the top-right app header. */
+.top-admin-profile{display:flex;align-items:center;gap:9px;padding-left:13px;border-left:1px solid #edf0f5;min-width:0}.top-admin-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.top-admin-copy strong{font-size:11px;font-weight:700;color:#293750;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.top-admin-copy span{font-size:9px;color:#8b98aa}.topbar-actions{gap:16px}.top-admin-profile .top-avatar{flex:none}@media(max-width:540px){.top-admin-profile{gap:6px;padding-left:8px}.top-admin-copy strong{max-width:82px;font-size:10px}.top-admin-copy span{font-size:8px}.topbar-actions{gap:7px}}
+
+
+/* Android touch-first layout: safe edge spacing, readable content and thumb-friendly controls. */
+:root{--sn-mobile-edge:clamp(16px,2cm,24px)}
+@supports(padding:max(0px)){
+  body{padding-bottom:env(safe-area-inset-bottom)}
+}
+button,a,[role="button"],input,select,textarea{touch-action:manipulation}
+@media(max-width:560px){
+  .app-shell,.main-area{width:100%;max-width:100%;min-width:0}
+  .topbar{min-height:58px;padding-left:var(--sn-mobile-edge);padding-right:var(--sn-mobile-edge);padding-top:env(safe-area-inset-top)}
+  .topbar-actions{gap:8px}
+  .icon-button{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px}
+  .top-avatar{width:36px;height:36px}
+  .top-admin-profile{min-height:44px}
+  .page-content{padding-left:var(--sn-mobile-edge);padding-right:var(--sn-mobile-edge);padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  .admissions-shell,.workspace-topbar~.admissions-shell{padding-left:var(--sn-mobile-edge)!important;padding-right:var(--sn-mobile-edge)!important;padding-bottom:calc(30px + env(safe-area-inset-bottom))!important}
+  .panel,.metric-card,.directory-panel{min-width:0}
+  .nav-item{min-height:44px}
+  .school-workspace-nav{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .school-nav-links{gap:7px}
+  .school-nav-links button,.school-nav-links a{min-height:44px;padding-left:12px;padding-right:12px;font-size:11px}
+  .school-nav-links button svg,.school-nav-links a svg{width:18px;height:18px}
+  .school-nav-logout{min-height:44px;height:44px;padding-left:12px;padding-right:12px}
+  .workspace-topbar{padding-left:var(--sn-mobile-edge);padding-right:var(--sn-mobile-edge)}
+  .primary-button,.secondary-button,.filter-button,.more-button,.auth-submit{min-height:44px}
+  .auth-workspace-screen{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .auth-workspace-option{min-height:76px}
+  .wizard-backdrop{padding:0}
+  .wizard-panel{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:380px){
+  :root{--sn-mobile-edge:14px}
+  .top-admin-copy strong{max-width:70px}
+  .topbar-actions{gap:5px}
+  .auth-workspace-directory{gap:7px}
+  .auth-workspace-directory-card{padding:10px 8px}
+}
+
+
+/* Mobile comfort pass: safe-area-aware spacing and accessible touch targets */
+:root {
+  --sn-mobile-gutter: min(2cm, 5vw);
+  --sn-touch-target: 48px;
+}
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+button, a, input, select, textarea { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #8bb5ff;
+  outline-offset: 2px;
+}
+@media (max-width: 820px) {
+  .sidebar {
+    width: min(300px, calc(100vw - 24px));
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .nav-list { gap: 5px; }
+  .nav-item {
+    min-height: var(--sn-touch-target);
+    height: auto;
+    padding: 10px 12px;
+    gap: 13px;
+    font-size: 13px;
+  }
+  .nav-item svg { width: 20px; height: 20px; }
+  .icon-button, .mobile-menu, .sidebar-close {
+    min-width: var(--sn-touch-target);
+    min-height: var(--sn-touch-target);
+    padding: 10px;
+  }
+  .topbar {
+    height: auto;
+    min-height: 64px;
+    padding-left: max(var(--sn-mobile-gutter), env(safe-area-inset-left));
+    padding-right: max(var(--sn-mobile-gutter), env(safe-area-inset-right));
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+  .page-content {
+    padding-left: max(var(--sn-mobile-gutter), env(safe-area-inset-left));
+    padding-right: max(var(--sn-mobile-gutter), env(safe-area-inset-right));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  .topbar-actions { gap: 6px; }
+  .top-avatar { width: 36px; height: 36px; }
+  .metric-icon { width: 36px; height: 36px; }
+  .metric-card { min-width: 0; }
+  .table-scroll { max-width: 100%; overscroll-behavior-x: contain; }
+  .mobile-scrim { touch-action: manipulation; }
+}
+@media (max-width: 540px) {
+  .topbar {
+    min-height: 60px;
+    padding-left: max(var(--sn-mobile-gutter), env(safe-area-inset-left));
+    padding-right: max(var(--sn-mobile-gutter), env(safe-area-inset-right));
+  }
+  .topbar-left { min-width: 0; }
+  .breadcrumb { min-width: 0; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .topbar-actions { gap: 2px; }
+  .top-admin-copy { display: none; }
+  .topbar-actions > .icon-button { min-width: 44px; min-height: 44px; }
+  .page-content { padding-top: 20px; }
+  .welcome-actions { gap: 8px; }
+  .welcome-actions button { min-height: 44px; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metric-card { padding: 13px 11px; }
+  .metric-top { gap: 7px; align-items: flex-start; }
+  .metric-top > span { line-height: 1.4; }
+  .metric-value { overflow-wrap: anywhere; }
+  .panel { min-width: 0; }
+  .table-toolbar { gap: 8px; flex-wrap: wrap; }
+  .table-search { flex: 1 1 150px; min-width: 0; }
+  .filter-button { min-height: 40px; }
+  .wizard-backdrop { padding: 0; }
+  .wizard-panel { padding-bottom: env(safe-area-inset-bottom); }
+  .wizard-header, .wizard-body { padding-left: var(--sn-mobile-gutter); padding-right: var(--sn-mobile-gutter); }
+  .wizard-footer { padding-left: var(--sn-mobile-gutter); padding-right: var(--sn-mobile-gutter); }
+  .wizard-footer button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
