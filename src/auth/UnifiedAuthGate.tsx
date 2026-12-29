@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import {
   ArrowRight, BookOpen, Bus, BriefcaseBusiness, Eye, EyeOff,
   GraduationCap, KeyRound, LockKeyhole, LogOut, ShieldCheck,
-  UserRound, Users, Wallet, School, ChevronRight
+  UserRound, Users, Wallet
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { SOULNOVA_ROLES, type SoulNovaRole } from './access-control'
