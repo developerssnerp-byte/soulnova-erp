@@ -4,7 +4,6 @@ import UserDirectory from './users/UserDirectory'
 import SchoolDirectory from './schools/SchoolDirectory'
 import PlatformOperations from './admin/PlatformOperations'
 import { PlatformDepartmentWorkspace } from './workflows/OperationalWorkspaces'
-import WhatsAppSettingsWorkspace from './communication/WhatsAppSettingsWorkspace'
 import PlatformSettingsWorkspace from './admin/PlatformSettingsWorkspace'
 import PlatformHelpWorkspace from './admin/PlatformHelpWorkspace'
 import { useSuperAdminOverview } from './dashboard/useSuperAdminOverview'
@@ -50,19 +49,16 @@ export default function App({ fullName = 'Super Admin', initialSection = 'Overvi
     location: [s.city, s.state].filter(Boolean).join(', ') || 'Location not provided',
     created: new Date(s.created_at).toLocaleDateString('en-IN'),
     status: s.school_status === 'Pending Verification' ? 'Pending' : s.school_status,
-    initials: (s.display_name || s.official_name).split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
+    initials: (s.display_name || s.official_name).split(/\\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
     tone: 'blue',
   }))
   const filteredSchools = schools.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
-
-
 
   return (
     <div className="app-shell">
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          
           <div><div className="brand-name">SoulNova</div><div className="brand-caption">SCHOOL ECOSYSTEM</div></div>
           <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={18}/></button>
         </div>
@@ -85,7 +81,7 @@ export default function App({ fullName = 'Super Admin', initialSection = 'Overvi
           <div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{active}</strong></div></div>
           <div className="topbar-actions"><label className="global-search"><Search size={16}/><input placeholder="Search anything..." aria-label="Search"/><kbd>⌘ K</kbd></label><button className="icon-button notification-button" aria-label="Notifications"><Bell size={19}/><i/></button><div className="top-admin-profile" aria-label={"Signed in as " + fullName + ", Super Administrator"}><div className="top-avatar">{fullName.slice(0,1).toUpperCase()}</div><div className="top-admin-copy"><strong>{fullName}</strong><span>Super Admin</span></div></div><button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LogOut size={18}/></button></div>
         </header>
-        <div className="page-content">{active === 'Users & Roles' ? <UserDirectory /> : active === 'Schools' ? <SchoolDirectory /> : active === 'Modules' ? <PlatformOperations section="modules"/> : active === 'Security & Audit' ? <PlatformOperations section="audit"/> : active === 'Academics' ? <PlatformDepartmentWorkspace section="academics" fullName={fullName}/> : active === 'Finance' ? <PlatformDepartmentWorkspace section="finance" fullName={fullName}/> : active === 'HR & Payroll' ? <PlatformDepartmentWorkspace section="hr" fullName={fullName}/> : active === 'Transport' ? <PlatformDepartmentWorkspace section="transport" fullName={fullName}/> : active === 'Library' ? <PlatformDepartmentWorkspace section="library" fullName={fullName}/> : active === 'Communication' ? <><PlatformDepartmentWorkspace section="communication" fullName={fullName}/><WhatsAppSettingsWorkspace/></> : active === 'Reports' ? <PlatformDepartmentWorkspace section="reports" fullName={fullName}/> : active === 'Settings' ? <PlatformSettingsWorkspace/> : active === 'Help & support' ? <PlatformHelpWorkspace/> : active === 'Overview' ? <>
+        <div className="page-content">{active === 'Users & Roles' ? <UserDirectory /> : active === 'Schools' ? <SchoolDirectory /> : active === 'Modules' ? <PlatformOperations section="modules"/> : active === 'Security & Audit' ? <PlatformOperations section="audit"/> : active === 'Academics' ? <PlatformDepartmentWorkspace section="academics" fullName={fullName}/> : active === 'Finance' ? <PlatformDepartmentWorkspace section="finance" fullName={fullName}/> : active === 'HR & Payroll' ? <PlatformDepartmentWorkspace section="hr" fullName={fullName}/> : active === 'Transport' ? <PlatformDepartmentWorkspace section="transport" fullName={fullName}/> : active === 'Library' ? <PlatformDepartmentWorkspace section="library" fullName={fullName}/> : active === 'Communication' ? <PlatformDepartmentWorkspace section="communication" fullName={fullName}/> : active === 'Reports' ? <PlatformDepartmentWorkspace section="reports" fullName={fullName}/> : active === 'Settings' ? <PlatformSettingsWorkspace/> : active === 'Help & support' ? <PlatformHelpWorkspace/> : active === 'Overview' ? <>
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> PLATFORM OVERVIEW</div><h1>Good morning, Admin <span>✦</span></h1><p>Here’s what’s happening across your school ecosystem today.</p></div><div className="welcome-actions"><button className="secondary-button"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><button className="primary-button" onClick={() => setShowSchoolWizard(true)}><Plus size={17}/> Add new school</button></div></div>
           {overview.error && <div className="empty-state" role="alert">Could not load live overview: {overview.error}</div>}
           <section className="metric-grid" aria-label="Platform metrics">
