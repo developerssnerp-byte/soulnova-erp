@@ -43,18 +43,37 @@ Deno.serve(async request => {
   if (request.method==='OPTIONS') return new Response('ok',{headers:corsHeaders})
   if (request.method!=='POST') return json({error:'Method not allowed.'},405)
   const authorization=request.headers.get('Authorization')
-  if(!authorization?.startsWith('Bearer '))return json({error:'Sign in to continue.'},401)
+  const configuredSchedulerSecret=Deno.env.get('WHATSAPP_SCHEDULER_SECRET')??''
+  const suppliedSchedulerSecret=request.headers.get('x-soulnova-scheduler-secret')??''
+  const constantTimeEqual=(left:string,right:string)=>{
+    const a=new TextEncoder().encode(left),b=new TextEncoder().encode(right)
+    if(a.length!==b.length)return false
+    let diff=0
+    for(let i=0;i<a.length;i++)diff|=a[i]^b[i]
+    return diff===0
+  }
+  const schedulerAuthorized=configuredSchedulerSecret.length>=32&&constantTimeEqual(suppliedSchedulerSecret,configuredSchedulerSecret)
+  if(!schedulerAuthorized&&!authorization?.startsWith('Bearer '))return json({error:'Sign in to continue.'},401)
   const url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if(!url||!anon||!service)return json({error:'WhatsApp service is not configured.'},500)
-  const userClient=createClient(url,anon,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}})
-  const {data:auth,error:authError}=await userClient.auth.getUser()
-  if(authError||!auth.user)return json({error:'Your session is invalid or expired.'},401)
-  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
-  const {data:actor,error:actorError}=await admin.from('profiles').select('id,role,account_status,school_id,phone').eq('id',auth.user.id).maybeSingle()
-  if(actorError||!actor||actor.account_status!=='active')return json({error:'An active SoulNova profile is required.'},403)
   let body:Record<string,unknown>
   try{body=await request.json()}catch{return json({error:'Request body must be valid JSON.'},400)}
   const action=typeof body.action==='string'?body.action:''
+  if(schedulerAuthorized&&!['dispatch_due','enqueue_exam_reminders'].includes(action))return json({error:'The scheduler can only run notification queue actions.'},403)
+  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
+  let actor:{id:string;role:string;account_status:string;school_id:string|null;phone?:string|null}|null=null
+  if(schedulerAuthorized){
+    const {data:platformAdmin,error:platformAdminError}=await admin.from('profiles').select('id,role,account_status,school_id,phone').eq('role','super_admin').eq('account_status','active').limit(1).maybeSingle()
+    if(platformAdminError||!platformAdmin)return json({error:'No active platform administrator is available for scheduler audit context.'},503)
+    actor=platformAdmin
+  }else{
+    const userClient=createClient(url,anon,{global:{headers:{Authorization:authorization!}},auth:{persistSession:false,autoRefreshToken:false}})
+    const {data:auth,error:authError}=await userClient.auth.getUser()
+    if(authError||!auth.user)return json({error:'Your session is invalid or expired.'},401)
+    const {data:profile,error:actorError}=await admin.from('profiles').select('id,role,account_status,school_id,phone').eq('id',auth.user.id).maybeSingle()
+    if(actorError||!profile||profile.account_status!=='active')return json({error:'An active SoulNova profile is required.'},403)
+    actor=profile
+  }
   const schoolId=typeof body.school_id==='string'?body.school_id:''
   const isSuper=actor.role==='super_admin'
   const canManage=(target:string)=>isSuper||(actor.role==='school_admin'&&actor.school_id===target)||(actor.role==='principal'&&actor.school_id===target)
