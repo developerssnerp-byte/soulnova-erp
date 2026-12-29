@@ -99,7 +99,7 @@ export default function RoleGate() {
     <main className="auth-screen auth-workspace-screen">
       <section className="auth-workspace-shell">
         <header className="auth-workspace-header">
-          <div className="auth-brand-mark"><span>SN</span></div>
+          <img className="auth-brand-logo" src="/soulnova-logo.png" alt="SoulNova — Smart. Fast. Unstoppable." />
           <div><div className="auth-brand-name">SoulNova</div><div className="auth-brand-tagline">SMART. FAST. UNSTOPPABLE.</div></div>
           <span className="auth-secure-label"><LockKeyhole size={13}/> SECURE ACCESS</span>
         </header>
