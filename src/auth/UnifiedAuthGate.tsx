@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowRight, Bus, GraduationCap, KeyRound, LockKeyhole, LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowRight, BookOpen, Bus, GraduationCap, KeyRound, LockKeyhole, LogOut, ShieldCheck, UserRound, Users, Wallet, BriefcaseBusiness } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import { SOULNOVA_ROLES, type SoulNovaRole } from './access-control'
 
-type Role = 'super_admin' | 'principal' | 'teacher' | 'student' | 'transport_manager'
+type Role = SoulNovaRole
 type Profile = { role: Role; account_status: string; school_id: string | null; full_name: string }
 type Props = { children: ReactNode }
 
 const portalInfo: Record<Exclude<Role, 'super_admin'>, { title: string; description: string; Icon: typeof GraduationCap }> = {
-  principal: { title: 'Principal workspace', description: 'School leadership and academic oversight.', Icon: ShieldCheck },
+  school_admin: { title: 'School Admin workspace', description: 'School operations, staff, students and settings.', Icon: ShieldCheck },
+  principal: { title: 'Principal / Vice Principal workspace', description: 'School leadership and academic oversight.', Icon: GraduationCap },
+  accountant: { title: 'Accountant workspace', description: 'School finance, accounts and reporting.', Icon: Wallet },
+  hr_manager: { title: 'HR Manager workspace', description: 'Staff records, leave and HR operations.', Icon: BriefcaseBusiness },
   teacher: { title: 'Teacher workspace', description: 'Your teaching and classroom workspace.', Icon: GraduationCap },
   student: { title: 'Student workspace', description: 'Your learning and student workspace.', Icon: UserRound },
-  transport_manager: { title: 'Transport workspace', description: 'Your school transport operations workspace.', Icon: Bus },
+  parent: { title: 'Parent workspace', description: 'Your child’s school updates and communication.', Icon: Users },
+  librarian: { title: 'Librarian workspace', description: 'Library circulation and book management.', Icon: BookOpen },
+  transport_manager: { title: 'Transport Manager workspace', description: 'Your school transport operations workspace.', Icon: Bus },
 }
 
 export default function UnifiedAuthGate({ children }: Props) {
@@ -59,12 +65,12 @@ export default function UnifiedAuthGate({ children }: Props) {
         if (profileError) {
           setError('We could not verify your SoulNova role. Please try again.')
           setProfile(null)
-        } else if (data && ['super_admin', 'principal', 'teacher', 'student', 'transport_manager'].includes(data.role)) {
+        } else if (data && (SOULNOVA_ROLES as readonly string[]).includes(data.role)) {
           setProfile(data as Profile)
           setError(data.account_status === 'active' ? '' : 'Your SoulNova account is not active. Contact your school administrator.')
         } else {
           setProfile(null)
-          setError('This account is not assigned to one of the available SoulNova workspaces.')
+          setError('This account is not assigned to one of the 10 SoulNova RBAC workspaces.')
         }
         setChecking(false)
       })
